@@ -315,8 +315,8 @@ def invoke(payload, context=None):
     Expected payload:
     {
         "prompt": "user text",
-        "actor_id": "wa-user-1555010000000000000000000",  # identifies the USER
-        "user_id": "wa-user-15550100",                    # verified canonical id, used by link_account
+        "actor_id": "wa-user-1202555010000000000000000",  # identifies the USER
+        "user_id": "wa-user-12025550100",                    # verified canonical id, used by link_account
         "idempotency_key": "wamid.XXXX",                  # optional, de-duplicates retries
         "media": { "type": "...", ... }                   # optional
     }

@@ -32,7 +32,7 @@ def test_untrusted_record_is_not_processed(handler_module, monkeypatch):
 
 class FakeMessage:
     def __init__(self, text="hi", msg_type="text", message_id="wamid.1"):
-        self.phone_number = "15550100"
+        self.phone_number = "12025550100"
         self.message_id = message_id
         self.phone_number_id = "phone-number-id-abc"
         self.phone_number_arn = "arn:aws:social-messaging:us-east-1:1:phone-number-id/abc"
@@ -99,5 +99,5 @@ def test_clean_filename(handler_module):
 def test_mask_phone_keeps_only_last_digits(handler_module):
     from safe_logging import mask_phone
 
-    assert mask_phone("15550100") == "***0100"
+    assert mask_phone("12025550100") == "***0100"
     assert mask_phone("") == ""

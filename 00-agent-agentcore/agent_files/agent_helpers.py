@@ -50,7 +50,7 @@ def pad_id(value: str, min_length: int = MIN_ID_LENGTH) -> str:
     """Right-pad an ID with zeros to at least ``min_length`` characters.
 
     Same rule the Lambda applies before calling the runtime
-    (``ljust(33, "0")``, so ``wa-user-15550100`` gets 17 trailing zeros).
+    (``ljust(33, "0")``, so ``wa-user-12025550100`` gets 14 trailing zeros).
     """
     return value + "0" * max(0, min_length - len(value))
 

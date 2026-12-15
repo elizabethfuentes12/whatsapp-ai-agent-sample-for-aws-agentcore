@@ -145,7 +145,7 @@ s3://media-bucket/
 | `lambdas/project_lambdas.py` | Both Lambdas (Python 3.13, arm64, tracing), queues, event source mapping, scoped IAM |
 | `lambdas/code/whatsapp_handler/` | Receiver: checks the SNS record, downloads media to S3, conditional put in DynamoDB |
 | `lambdas/code/message_processor/` | Processor: claims messages, aggregates, transcribes, invokes AgentCore, replies |
-| `tests/` | 41 offline tests: helpers, idempotency, receiver, processor, CDK assertions |
+| `tests/` | 44 offline tests: helpers, idempotency, receiver, processor, CDK assertions |
 
 ### How are errors and retries handled?
 

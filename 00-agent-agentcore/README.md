@@ -12,7 +12,7 @@ This sample works with Amazon Bedrock AgentCore.
 | Default model | `global.anthropic.claude-sonnet-4-6` (override with `-c model_id=...`) |
 | Agent framework | `strands-agents[otel]==1.69.0`, `bedrock-agentcore[strands-agents]==1.30.0` |
 | Memory | Facts, preferences, summaries and episodes, events expire after 30 days by default |
-| Tests | 76 offline tests, `cdk synth` without AWS credentials |
+| Tests | 82 offline tests, `cdk synth` without AWS credentials |
 
 ## How does it work?
 

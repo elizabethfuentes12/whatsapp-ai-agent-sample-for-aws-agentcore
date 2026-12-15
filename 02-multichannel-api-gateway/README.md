@@ -154,7 +154,7 @@ The `message_processor` Lambda retries [AgentCore Runtime](https://docs.aws.amaz
 | `layers/common/python/` | Shared modules: `security.py` (HMAC), `graph_api.py`, `media_utils.py`, `message_utils.py`, `idempotency.py`, `secrets_cache.py`, `safe_logging.py` |
 | `layers/build_layer.sh` | Builds the pinned arm64, Python 3.13 layer into `layers/.build` (git-ignored) |
 | `databases/databases.py` | Messages table (stream, TTL, encryption) and unified users table (GSIs, PITR) |
-| `tests/` | 72 offline tests: signatures, receiver, processor, media safety, helpers, CDK assertions |
+| `tests/` | 76 offline tests: signatures, receiver, processor, media safety, helpers, CDK assertions |
 
 ### How does webhook security work?
 

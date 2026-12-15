@@ -44,7 +44,7 @@ The sample was audited against the current Strands Agents, AgentCore, Lambda, AP
 | Webhook security | `X-Hub-Signature-256` verified with the Meta app secret (`WHATS_APP_SECRET`, `IG_APP_SECRET`), no CORS, throttling, request validation. |
 | Reliability | Conditional-put deduplication (Meta retries for up to 36 hours), per-message claims, stream retry limits, bisect and SQS failure destination. |
 | IAM | Scoped to the runtime, the model and the resource name patterns. No wildcard resources except the two actions that do not support resource scoping. |
-| Tests | 76 + 41 + 72 offline tests, and `cdk synth` for all three stacks without AWS credentials. |
+| Tests | 82 + 44 + 76 offline tests, and `cdk synth` for all three stacks without AWS credentials. |
 
 ## Why is this multichannel by design?
 

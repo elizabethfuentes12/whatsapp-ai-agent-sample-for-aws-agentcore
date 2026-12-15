@@ -30,7 +30,7 @@ def b64(n: int) -> str:
 
 
 def test_pad_id_matches_lambda_rule():
-    assert pad_id("wa-user-15550100") == "wa-user-15550100" + "0" * 17
+    assert pad_id("wa-user-12025550100") == "wa-user-12025550100" + "0" * 14
     assert len(pad_id("a")) == 33
     assert pad_id("x" * 40) == "x" * 40
 
@@ -165,7 +165,7 @@ def test_recent_result_cache_ttl_and_bound():
 def test_hash_id_is_stable_and_short():
     assert hash_id("x") == hash_id("x")
     assert len(hash_id("x")) == 12
-    assert "15550100" not in hash_id("wa-user-15550100")
+    assert "12025550100" not in hash_id("wa-user-12025550100")
 
 
 def test_json_formatter_includes_fields_and_redacts_exceptions():

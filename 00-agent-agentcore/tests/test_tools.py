@@ -119,7 +119,7 @@ def test_wait_for_indexing_times_out(monkeypatch):
 
 # --- link account ----------------------------------------------------------------
 def test_normalize_identifier():
-    assert link.normalize_identifier("whatsapp", "+1 555-0100") == ("15550100", None)
+    assert link.normalize_identifier("whatsapp", "+1 202-555-0100") == ("12025550100", None)
     assert link.normalize_identifier("whatsapp", "abc")[1] is not None
     assert link.normalize_identifier("instagram", "@maria_dev") == ("maria_dev", None)
     assert link.normalize_identifier("instagram", "bad name!")[1] is not None
@@ -172,7 +172,7 @@ def run_link(table, channel, ident, user="user-1"):
 
 def test_link_fails_closed_without_verified_user():
     table = FakeTable([{"user_id": "user-1"}])
-    assert run_link(table, "whatsapp", "15550100", user=None)["status"] == "error"
+    assert run_link(table, "whatsapp", "12025550100", user=None)["status"] == "error"
     assert "wa_phone" not in table.users["user-1"]
 
 
@@ -187,7 +187,7 @@ def test_link_merge_is_off_by_default():
 
 def test_link_validates_inputs_before_touching_dynamodb():
     assert run_link(FakeTable([]), "whatsapp", "nope")["status"] == "error"
-    assert run_link(FakeTable([]), "whatsapp", "15550100", user="../bad")["status"] == "error"
+    assert run_link(FakeTable([]), "whatsapp", "12025550100", user="../bad")["status"] == "error"
 
 
 def test_link_scan_paginates_and_merges(monkeypatch):
@@ -202,24 +202,24 @@ def test_link_scan_paginates_and_merges(monkeypatch):
 
 def test_link_merge_can_be_disabled(monkeypatch):
     monkeypatch.setattr(link, "ALLOW_MERGE", False)
-    table = FakeTable([{"user_id": "user-1"}, {"user_id": "user-2", "wa_phone": "15550100"}])
-    out = run_link(table, "whatsapp", "+15550100")
+    table = FakeTable([{"user_id": "user-1"}, {"user_id": "user-2", "wa_phone": "12025550100"}])
+    out = run_link(table, "whatsapp", "+12025550100")
     assert out["status"] == "error"
     assert "user-2" in table.users
 
 
 def test_link_registers_new_identifier(monkeypatch):
     table = FakeTable([{"user_id": "user-1"}])
-    out = run_link(table, "whatsapp", "15550100")
+    out = run_link(table, "whatsapp", "12025550100")
     assert out["status"] == "linked"
-    assert table.users["user-1"]["wa_phone"] == "15550100"
+    assert table.users["user-1"]["wa_phone"] == "12025550100"
 
 
 def test_link_never_touches_other_users_record():
     table = FakeTable([{"user_id": "user-1"}, {"user_id": "user-victim", "wa_phone": "111111111"}])
-    run_link(table, "whatsapp", "15550100", user="user-1")
+    run_link(table, "whatsapp", "12025550100", user="user-1")
     assert table.users["user-victim"]["wa_phone"] == "111111111"
 
 
 def test_link_unknown_current_user():
-    assert run_link(FakeTable([]), "whatsapp", "15550100")["status"] == "error"
+    assert run_link(FakeTable([]), "whatsapp", "12025550100")["status"] == "error"
