@@ -10,7 +10,7 @@ This sample works with Amazon Bedrock AgentCore.
 |------|-------|
 | Runtime | Direct code deploy, Python 3.13, arm64, PUBLIC network mode with SigV4 |
 | Default model | `global.anthropic.claude-sonnet-4-6` (override with `-c model_id=...`) |
-| Agent framework | `strands-agents[otel]==1.64.0`, `bedrock-agentcore[strands-agents]==1.25.3` |
+| Agent framework | `strands-agents[otel]==1.69.0`, `bedrock-agentcore[strands-agents]==1.30.0` |
 | Memory | Facts, preferences, summaries and episodes, events expire after 30 days by default |
 | Tests | 76 offline tests, `cdk synth` without AWS credentials |
 
@@ -60,9 +60,9 @@ Stack outputs: `AgentRuntimeArn`, `AgentRuntimeId`, `EndpointArn`, `MemoryId`, `
 
 ```bash
 cd 00-agent-agentcore
-uv venv .venv --python 3.11 && source .venv/bin/activate
+uv venv .venv --python 3.13 && source .venv/bin/activate
 uv pip install -r requirements.txt
-npx aws-cdk@latest deploy          # needs uv on PATH; builds the zip for arm64 and Python 3.13
+npx aws-cdk@2.1150.0 deploy          # needs uv on PATH; builds the zip for arm64 and Python 3.13
 ```
 
 Then store your TwelveLabs key (only needed for video):
@@ -78,12 +78,12 @@ The agent creates a TwelveLabs index named `whatsapp-video-index` on first use. 
 
 ```bash
 uv pip install -r requirements-dev.txt \
-  "bedrock-agentcore[strands-agents]==1.25.3" "strands-agents[otel]==1.64.0" \
-  twelvelabs==1.3.8 aws-opentelemetry-distro==0.22.0 requests==2.34.2
+  "bedrock-agentcore[strands-agents]==1.30.0" "strands-agents[otel]==1.69.0" \
+  twelvelabs==1.3.8 aws-opentelemetry-distro==0.24.0 requests==2.34.2
 python -m pytest -q
 
-export AWS_ACCESS_KEY_ID=x AWS_SECRET_ACCESS_KEY=x CDK_DEFAULT_ACCOUNT=123456789012 CDK_DEFAULT_REGION=us-east-1
-npx --yes aws-cdk@latest synth --quiet     # first run builds the zip (needs uv and network)
+export AWS_ACCESS_KEY_ID=x AWS_SECRET_ACCESS_KEY=x CDK_DEFAULT_REGION=us-east-1
+npx --yes aws-cdk@2.1150.0 synth --quiet     # first run builds the zip (needs uv and network)
 ```
 
 Use `-c package_path=<zip>` to skip the build when you already have a package.

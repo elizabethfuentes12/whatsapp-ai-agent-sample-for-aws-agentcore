@@ -23,21 +23,21 @@ CDK app (Python) that receives WhatsApp and Instagram DM webhooks from Meta thro
 ## Commands
 
 ```bash
-uv venv .venv --python 3.11 && source .venv/bin/activate
+uv venv .venv --python 3.13 && source .venv/bin/activate
 uv pip install -r requirements-dev.txt
 python -m pytest -q
 python -m compileall lambdas layers/common tests whatsapp_api_gateway apis
-export AWS_ACCESS_KEY_ID=x AWS_SECRET_ACCESS_KEY=x CDK_DEFAULT_ACCOUNT=123456789012 CDK_DEFAULT_REGION=us-east-1
-npx --yes aws-cdk@latest synth --quiet      # builds the arm64 layer (needs uv and network on first run)
+export AWS_ACCESS_KEY_ID=x AWS_SECRET_ACCESS_KEY=x CDK_DEFAULT_REGION=us-east-1
+npx --yes aws-cdk@2.1150.0 synth --quiet      # builds the arm64 layer (needs uv and network on first run)
 ```
 
-Deploy (stack 00 first): `npx aws-cdk@latest deploy`. Then put the real values in both secrets (see the README) and configure the Meta webhook with the `WebhookUrl` output.
+Deploy (stack 00 first): `npx aws-cdk@2.1150.0 deploy`. Then put the real values in both secrets (see the README) and configure the Meta webhook with the `WebhookUrl` output.
 
 CDK context (`-c key=value`): `graph_api_version` (`v25.0`), `media_retention_days` (30), `retain_data`, `throttle_rate_limit` (50), `throttle_burst_limit` (100), `enable_waf` (regional web ACL with a per-IP rate rule), `receiver_reserved_concurrency` and `processor_reserved_concurrency` (unset), `layer_path` (prebuilt layer folder, used by tests to skip the dependency build).
 
 ## Dependencies and environment
 
-`aws-cdk-lib==2.275.0`. Layer: `requests==2.34.2`, `boto3==1.43.125`. SSM parameters read at deploy time: `/agentcore/agent_runtime_arn`, `/agentcore/runtime_role_arn`; this stack writes `/agentcore/unified_users_table_name` for stack 00 (do not change). Secrets Manager keys:
+`aws-cdk-lib==2.279.0`. Layer: `requests==2.34.2`, `boto3==1.45.0`. SSM parameters read at deploy time: `/agentcore/agent_runtime_arn`, `/agentcore/runtime_role_arn`; this stack writes `/agentcore/unified_users_table_name` for stack 00 (do not change). Secrets Manager keys:
 
 * WhatsApp secret: `WHATS_APP_SECRET` (Meta app secret, signature key), `WHATS_VERIFICATION_TOKEN`, `WHATS_TOKEN`, `DISPLAY_PHONE_NUMBER`.
 * Instagram secret: `IG_APP_SECRET`, `IG_TOKEN`, `IG_ACCOUNT_ID`, `IG_VERIFICATION_TOKEN`.

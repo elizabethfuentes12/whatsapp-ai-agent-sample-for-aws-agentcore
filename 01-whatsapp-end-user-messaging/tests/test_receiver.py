@@ -4,7 +4,7 @@ import pytest
 
 from conftest import FakeTable
 
-TOPIC = "arn:aws:sns:us-east-1:123456789012:events"
+TOPIC = "arn:aws:sns:us-east-1:account-id:events"
 
 
 def test_only_records_from_the_expected_topic_are_trusted(handler_module):
@@ -25,14 +25,14 @@ def test_untrusted_record_is_not_processed(handler_module, monkeypatch):
     handler_module.EXPECTED_TOPIC_ARN = TOPIC
     called = []
     monkeypatch.setattr(handler_module, "WhatsAppService", lambda *_: called.append(1))
-    record = {"EventSource": "aws:sns", "Sns": {"TopicArn": "arn:aws:sns:us-east-1:999999999999:evil", "Message": "{}"}}
+    record = {"EventSource": "aws:sns", "Sns": {"TopicArn": "arn:aws:sns:us-east-1:other-account:evil", "Message": "{}"}}
     assert handler_module.lambda_handler({"Records": [record]}, None) == {"statusCode": 200}
     assert called == []
 
 
 class FakeMessage:
     def __init__(self, text="hi", msg_type="text", message_id="wamid.1"):
-        self.phone_number = "573001234567"
+        self.phone_number = "15550100"
         self.message_id = message_id
         self.phone_number_id = "phone-number-id-abc"
         self.phone_number_arn = "arn:aws:social-messaging:us-east-1:1:phone-number-id/abc"
@@ -99,5 +99,5 @@ def test_clean_filename(handler_module):
 def test_mask_phone_keeps_only_last_digits(handler_module):
     from safe_logging import mask_phone
 
-    assert mask_phone("573001234567") == "***4567"
+    assert mask_phone("15550100") == "***0100"
     assert mask_phone("") == ""

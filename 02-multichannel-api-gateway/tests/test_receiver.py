@@ -17,7 +17,7 @@ def sign(body: str, secret=WA_SECRET):
     return "sha256=" + hmac.new(secret.encode(), body.encode(), hashlib.sha256).hexdigest()
 
 
-def wa_body(message_id="wamid.1", text="hello", ts=None, phone="573001234567"):
+def wa_body(message_id="wamid.1", text="hello", ts=None, phone="15550100"):
     import time
 
     return json.dumps({
@@ -234,5 +234,5 @@ def test_logs_do_not_contain_bodies_or_phone_numbers(configured, caplog):
         module.lambda_handler(post(body), None)
     output = " ".join(f"{r.getMessage()} {getattr(r, 'fields', '')}" for r in caplog.records)
     assert "my secret message" not in output
-    assert "573001234567" not in output
+    assert "15550100" not in output
     assert WA_SECRET not in output

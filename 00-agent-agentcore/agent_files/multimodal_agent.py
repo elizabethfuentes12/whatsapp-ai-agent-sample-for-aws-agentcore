@@ -315,10 +315,10 @@ def invoke(payload, context=None):
     Expected payload:
     {
         "prompt": "user text",
-        "actor_id": "wa-user-5730012345670000000000",  # identifies the USER
-        "user_id": "wa-user-573001234567",             # verified canonical id, used by link_account
-        "idempotency_key": "wamid.XXXX",               # optional, de-duplicates retries
-        "media": { "type": "...", ... }               # optional
+        "actor_id": "wa-user-1555010000000000000000000",  # identifies the USER
+        "user_id": "wa-user-15550100",                    # verified canonical id, used by link_account
+        "idempotency_key": "wamid.XXXX",                  # optional, de-duplicates retries
+        "media": { "type": "...", ... }                   # optional
     }
 
     session_id comes from context.session_id (set by runtimeSessionId in the API call).

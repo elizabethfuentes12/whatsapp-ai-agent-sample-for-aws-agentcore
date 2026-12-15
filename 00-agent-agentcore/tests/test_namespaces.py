@@ -13,10 +13,10 @@ def test_default_model_matches_between_cdk_and_agent():
 
 
 def test_model_arns_for_global_profile():
-    arns = config.model_resource_arns("global.anthropic.claude-sonnet-4-6", "us-east-1", "123456789012")
+    arns = config.model_resource_arns("global.anthropic.claude-sonnet-4-6", "us-east-1", "account-id")
     assert arns == [
         "arn:aws:bedrock:*::foundation-model/anthropic.claude-sonnet-4-6",
-        "arn:aws:bedrock:us-east-1:123456789012:inference-profile/global.anthropic.claude-sonnet-4-6",
+        "arn:aws:bedrock:us-east-1:account-id:inference-profile/global.anthropic.claude-sonnet-4-6",
     ]
 
 

@@ -137,7 +137,7 @@ def test_agentcore_payload_carries_idempotency_key_and_ids(processor_module, mon
     client = FakeBoto()
     service = agentcore_service.AgentCoreService("arn:agent", client=client)
 
-    assert service.invoke_agent("573001234567", "hi", message_id="wamid.X") == "ok"
+    assert service.invoke_agent("15550100", "hi", message_id="wamid.X") == "ok"
 
     call = client.payloads[0]
     payload = json.loads(call["payload"])
@@ -197,7 +197,7 @@ def test_param_validation_error_is_logged_distinctly(processor_module, monkeypat
     service = agentcore_service.AgentCoreService("arn:agent", client=Rejecting())
     with caplog.at_level("ERROR"):
         try:
-            service.invoke_agent("573001234567", "hi")
+            service.invoke_agent("15550100", "hi")
             raise AssertionError("expected AgentCoreUnavailable")
         except agentcore_service.AgentCoreUnavailable:
             pass

@@ -25,7 +25,7 @@ This sample works with Amazon Bedrock AgentCore.
 - [AWS Account](https://aws.amazon.com/resources/create-account/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
 - [Foundational knowledge of Python](https://catalog.us-east-1.prod.workshops.aws/workshops/3d705026-9edc-40e8-b353-bdabb116c89c/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
 - [AWS CLI configured](https://docs.aws.amazon.com/cli/v1/userguide/cli-chap-configure.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) with appropriate permissions
-- [Python 3.11](https://www.python.org/downloads/) or later and Node.js for `npx aws-cdk@latest` (the Lambda functions run on Python 3.13, arm64)
+- [Python 3.12](https://www.python.org/downloads/) or later and Node.js for `npx aws-cdk@2.1150.0` (the Lambda functions run on Python 3.13, arm64)
 - [AWS Cloud Development Kit (CDK)](https://docs.aws.amazon.com/cdk/v2/guide/getting_started.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) v2 or later
 - [Have or create a Meta Business Account](https://docs.aws.amazon.com/social-messaging/latest/userguide/getting-started-whatsapp.html#getting-started-embedded?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
 - Stack `00-agent-agentcore` deployed (provides SSM parameters)
@@ -170,9 +170,9 @@ Deploy `00-agent-agentcore` first. This stack reads `/agentcore/agent_runtime_ar
 ```bash
 git clone https://github.com/aws-samples/whatsapp-ai-agent-sample-for-aws-agentcore
 cd whatsapp-ai-agent-sample-for-aws-agentcore/01-whatsapp-end-user-messaging
-uv venv .venv --python 3.11 && source .venv/bin/activate
+uv venv .venv --python 3.13 && source .venv/bin/activate
 uv pip install -r requirements.txt
-npx aws-cdk@latest deploy
+npx aws-cdk@2.1150.0 deploy
 ```
 
 Note the `WhatsAppTopicArn` output; you choose it as the event destination in the next section.
@@ -182,8 +182,8 @@ Note the `WhatsAppTopicArn` output; you choose it as the event destination in th
 ```bash
 uv pip install -r requirements-dev.txt
 python -m pytest -q
-export AWS_ACCESS_KEY_ID=x AWS_SECRET_ACCESS_KEY=x CDK_DEFAULT_ACCOUNT=123456789012 CDK_DEFAULT_REGION=us-east-1
-npx --yes aws-cdk@latest synth --quiet
+export AWS_ACCESS_KEY_ID=x AWS_SECRET_ACCESS_KEY=x CDK_DEFAULT_REGION=us-east-1
+npx --yes aws-cdk@2.1150.0 synth --quiet
 ```
 
 ### Which options can I change?
@@ -235,7 +235,7 @@ If you finish testing and want to clean the application:
 1. Run this command in your terminal:
 
 ```bash
-npx aws-cdk@latest destroy
+npx aws-cdk@2.1150.0 destroy
 ```
 
 The bucket is created with `auto_delete_objects`, so `destroy` empties it first. If you deployed with `-c retain_data=true`, the table and the bucket stay in your account; delete them yourself when you are done.

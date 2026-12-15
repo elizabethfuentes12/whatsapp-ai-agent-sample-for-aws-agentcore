@@ -30,7 +30,7 @@ def b64(n: int) -> str:
 
 
 def test_pad_id_matches_lambda_rule():
-    assert pad_id("wa-user-573001234567") == "wa-user-5730012345670000000000000"
+    assert pad_id("wa-user-15550100") == "wa-user-15550100" + "0" * 17
     assert len(pad_id("a")) == 33
     assert pad_id("x" * 40) == "x" * 40
 
@@ -136,9 +136,10 @@ def test_retrieval_namespaces_are_scoped_to_actor_and_session():
 
 
 def test_redact_sensitive():
-    text = "failed s3://my-bucket/key.mp4 arn:aws:iam::123456789012:role/x acct 123456789012 api_key=abc123"
+    account = "9" * 12
+    text = f"failed s3://my-bucket/key.mp4 arn:aws:iam::{account}:role/x acct {account} api_key=abc123"
     out = redact_sensitive(text)
-    for leaked in ("my-bucket", "arn:aws", "123456789012", "abc123"):
+    for leaked in ("my-bucket", "arn:aws", account, "abc123"):
         assert leaked not in out
 
 
@@ -164,7 +165,7 @@ def test_recent_result_cache_ttl_and_bound():
 def test_hash_id_is_stable_and_short():
     assert hash_id("x") == hash_id("x")
     assert len(hash_id("x")) == 12
-    assert "573" not in hash_id("wa-user-573001234567")
+    assert "15550100" not in hash_id("wa-user-15550100")
 
 
 def test_json_formatter_includes_fields_and_redacts_exceptions():

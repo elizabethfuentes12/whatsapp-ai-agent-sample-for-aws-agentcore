@@ -25,7 +25,7 @@ This sample works with Amazon Bedrock AgentCore.
 - [AWS Account](https://aws.amazon.com/resources/create-account/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
 - [Foundational knowledge of Python](https://catalog.us-east-1.prod.workshops.aws/workshops/3d705026-9edc-40e8-b353-bdabb116c89c/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
 - [AWS CLI configured](https://docs.aws.amazon.com/cli/v1/userguide/cli-chap-configure.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) with appropriate permissions
-- [Python 3.11](https://www.python.org/downloads/) or later, Node.js (for `npx aws-cdk@latest`) and [uv](https://docs.astral.sh/uv/). The first `cdk synth` builds the arm64 Lambda layer with `uv` and needs network access. The Lambda functions run on Python 3.13
+- [Python 3.12](https://www.python.org/downloads/) or later, Node.js (for `npx aws-cdk@2.1150.0`) and [uv](https://docs.astral.sh/uv/). The first `cdk synth` builds the arm64 Lambda layer with `uv` and needs network access. The Lambda functions run on Python 3.13
 - [AWS Cloud Development Kit (CDK)](https://docs.aws.amazon.com/cdk/v2/guide/getting_started.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) v2 or later
 - [Meta Developer account](https://developers.facebook.com/) with WhatsApp Business API access
 - For Instagram: An [Instagram Professional account](https://help.instagram.com/502981923235522) (Business or Creator) linked to [Meta Accounts Center](https://accountscenter.meta.com/): see [How do I configure Instagram?](#how-do-i-configure-instagram) below
@@ -171,9 +171,9 @@ Deploy `00-agent-agentcore` first.
 ```bash
 git clone https://github.com/aws-samples/whatsapp-ai-agent-sample-for-aws-agentcore
 cd whatsapp-ai-agent-sample-for-aws-agentcore/02-multichannel-api-gateway
-uv venv .venv --python 3.11 && source .venv/bin/activate
+uv venv .venv --python 3.13 && source .venv/bin/activate
 uv pip install -r requirements.txt
-npx aws-cdk@latest deploy
+npx aws-cdk@2.1150.0 deploy
 ```
 
 There is no layer step to run by hand: `cdk synth` builds the pinned layer (`requests`, `boto3`) for arm64 and Python 3.13. Note the `WebhookUrl` output, you need it for the Meta webhook.
@@ -183,8 +183,8 @@ There is no layer step to run by hand: `cdk synth` builds the pinned layer (`req
 ```bash
 uv pip install -r requirements-dev.txt
 python -m pytest -q
-export AWS_ACCESS_KEY_ID=x AWS_SECRET_ACCESS_KEY=x CDK_DEFAULT_ACCOUNT=123456789012 CDK_DEFAULT_REGION=us-east-1
-npx --yes aws-cdk@latest synth --quiet
+export AWS_ACCESS_KEY_ID=x AWS_SECRET_ACCESS_KEY=x CDK_DEFAULT_REGION=us-east-1
+npx --yes aws-cdk@2.1150.0 synth --quiet
 ```
 
 Add `-c layer_path=layers/common` to skip the dependency build (the tests do this).
@@ -324,7 +324,7 @@ Update the Instagram secret in [AWS Secrets Manager](https://aws.amazon.com/secr
 ```bash
 aws secretsmanager put-secret-value \
   --secret-id <IGSecretArn from stack output> \
-  --secret-string '{"IG_TOKEN":"IGQWRPza...","IG_APP_SECRET":"your-meta-app-secret","IG_ACCOUNT_ID":"17841400000000","IG_VERIFICATION_TOKEN":"your-ig-verify-token"}'
+  --secret-string '{"IG_TOKEN":"IGQWRPza...","IG_APP_SECRET":"your-meta-app-secret","IG_ACCOUNT_ID":"<your-ig-account-id>","IG_VERIFICATION_TOKEN":"your-ig-verify-token"}'
 ```
 
 ### Step 5: Configure Instagram Webhook

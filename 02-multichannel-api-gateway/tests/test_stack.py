@@ -10,7 +10,7 @@ from aws_cdk.assertions import Match, Template
 from whatsapp_api_gateway.whatsapp_stack import WhatsAppApiGatewayStack
 
 LAYER_SOURCES = str(Path(__file__).resolve().parents[1] / "layers" / "common")  # skips the dependency build
-ENV = cdk.Environment(account="123456789012", region="us-east-1")
+ENV = cdk.Environment(region="us-east-1")
 
 
 def build(context=None):

@@ -21,22 +21,22 @@ CDK app (Python) that connects WhatsApp to the AgentCore agent from `00-agent-ag
 ## Commands
 
 ```bash
-uv venv .venv --python 3.11 && source .venv/bin/activate
+uv venv .venv --python 3.13 && source .venv/bin/activate
 uv pip install -r requirements-dev.txt
 python -m pytest -q
 python -m compileall lambdas tests whatsapp_end_user_messaging
-export AWS_ACCESS_KEY_ID=x AWS_SECRET_ACCESS_KEY=x CDK_DEFAULT_ACCOUNT=123456789012 CDK_DEFAULT_REGION=us-east-1
-npx --yes aws-cdk@latest synth --quiet      # works offline: SSM values are CloudFormation parameters
+export AWS_ACCESS_KEY_ID=x AWS_SECRET_ACCESS_KEY=x CDK_DEFAULT_REGION=us-east-1
+npx --yes aws-cdk@2.1150.0 synth --quiet      # works offline: SSM values are CloudFormation parameters
 ```
 
-Deploy (stack 00 must be deployed first): `npx aws-cdk@latest deploy`.
+Deploy (stack 00 must be deployed first): `npx aws-cdk@2.1150.0 deploy`.
 Then link the WhatsApp Business Account in the End User Messaging Social console and choose the `WhatsAppTopicArn` output as the event destination.
 
 CDK context (`-c key=value`): `meta_api_version` (default `v25.0`), `media_retention_days` (30), `retain_data` (true switches table and bucket to RETAIN and turns on deletion protection and PITR), `processor_reserved_concurrency` (unset by default), `topic_source_arn_pattern` (adds an `aws:SourceArn` condition to the topic policy).
 
 ## Dependencies and environment
 
-`aws-cdk-lib==2.275.0`; Lambdas use the Python 3.13 runtime's boto3. SSM parameters read at deploy time: `/agentcore/agent_runtime_arn`, `/agentcore/runtime_role_arn` (written by stack 00). Lambda environment: `TABLE_NAME`, `S3_BUCKET`, `META_API_VERSION`, `EXPECTED_TOPIC_ARN` (receiver), `AGENT_ARN`, `MAX_INLINE_MEDIA_BYTES` (processor). Needs Bedrock AgentCore, End User Messaging Social, Transcribe and a CDK bootstrapped account. No secrets are stored by this stack.
+`aws-cdk-lib==2.279.0`; Lambdas use the Python 3.13 runtime's boto3. SSM parameters read at deploy time: `/agentcore/agent_runtime_arn`, `/agentcore/runtime_role_arn` (written by stack 00). Lambda environment: `TABLE_NAME`, `S3_BUCKET`, `META_API_VERSION`, `EXPECTED_TOPIC_ARN` (receiver), `AGENT_ARN`, `MAX_INLINE_MEDIA_BYTES` (processor). Needs Bedrock AgentCore, End User Messaging Social, Transcribe and a CDK bootstrapped account. No secrets are stored by this stack.
 
 ## Conventions and gotchas
 
