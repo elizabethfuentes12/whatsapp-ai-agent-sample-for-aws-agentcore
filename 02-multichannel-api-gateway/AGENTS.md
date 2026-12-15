@@ -37,7 +37,7 @@ CDK context (`-c key=value`): `graph_api_version` (`v25.0`), `media_retention_da
 
 ## Dependencies and environment
 
-`aws-cdk-lib==2.279.0`. Layer: `requests==2.34.2`, `boto3==1.45.0`. SSM parameters read at deploy time: `/agentcore/agent_runtime_arn`, `/agentcore/runtime_role_arn`; this stack writes `/agentcore/unified_users_table_name` for stack 00 (do not change). Secrets Manager keys:
+`aws-cdk-lib==2.279.0`. Layer: `requests==2.34.2`, `boto3==1.45.1`. SSM parameters read at deploy time: `/agentcore/agent_runtime_arn`, `/agentcore/runtime_role_arn`; this stack writes `/agentcore/unified_users_table_name` for stack 00 (do not change). Secrets Manager keys:
 
 * WhatsApp secret: `WHATS_APP_SECRET` (Meta app secret, signature key), `WHATS_VERIFICATION_TOKEN`, `WHATS_TOKEN`, `DISPLAY_PHONE_NUMBER`.
 * Instagram secret: `IG_APP_SECRET`, `IG_TOKEN`, `IG_ACCOUNT_ID`, `IG_VERIFICATION_TOKEN`.

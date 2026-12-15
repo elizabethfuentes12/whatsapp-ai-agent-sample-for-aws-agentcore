@@ -49,7 +49,7 @@ Checked with `pip index versions` on 2026-11-06.
 | `pytest` | 9.2.0 | `pytest==9.2.0` in `requirements-dev.txt` | per stack |
 | `bedrock-agentcore-starter-toolkit` | 0.3.14 | remove from runtime requirements (it is a CLI, not a runtime dependency; AgentCore CLI is now `npm install -g @aws/agentcore`) | 00 |
 
-Update 2026-12-15: pins bumped to `bedrock-agentcore[strands-agents]==1.30.0`, `strands-agents[otel]==1.69.0`, `aws-opentelemetry-distro==0.24.0`, `aws-cdk-lib==2.279.0`, `constructs==10.8.1`, `boto3==1.45.0` (stack 02 layer and dev), `pytest==9.2.0` in every stack, CDK CLI `aws-cdk@2.1150.0`. All unit tests pass and the three stacks synthesize on Python 3.13.
+Update 2026-12-15: pins bumped to `bedrock-agentcore[strands-agents]==1.30.0`, `strands-agents[otel]==1.69.0`, `aws-opentelemetry-distro==0.24.0`, `aws-cdk-lib==2.279.0`, `constructs==10.8.1`, `boto3==1.45.1` (stack 02 layer and dev), `pytest==9.2.0` in every stack, CDK CLI `aws-cdk@2.1150.0`. All unit tests pass and the three stacks synthesize on Python 3.13.
 
 Other decisions:
 
