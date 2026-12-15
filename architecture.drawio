@@ -8,7 +8,7 @@
         <!-- ============================================================ -->
         <!-- DESCRIPTION TEXT BLOCK                                        -->
         <!-- ============================================================ -->
-        <mxCell id="desc" value="&lt;h2 style=&quot;margin-top: 0px;&quot;&gt;WhatsApp AI Agent - Architecture Overview&lt;/h2&gt;&lt;p&gt;Three independent CDK stacks sharing configuration via AWS Systems Manager Parameter Store:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;&lt;b&gt;Stack 00&lt;/b&gt;: AgentCore Runtime + Memory with Strands multimodal agent, Claude Sonnet, and TwelveLabs video analysis.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Stack 01&lt;/b&gt;: WhatsApp via AWS End User Messaging Social - SNS triggers receiver Lambda, DynamoDB Stream tumbling window buffers messages, processor invokes AgentCore.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Stack 02&lt;/b&gt;: WhatsApp + Instagram via Meta Cloud API - API Gateway webhook, dual-channel receiver, DynamoDB buffering, unified user identity, processor invokes AgentCore.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Both Stack 01 and 02 use a &lt;b&gt;tumbling window&lt;/b&gt; (3s) to aggregate rapid-fire messages into a single agent invocation, reducing token usage and costs.&lt;/p&gt;" style="text;html=1;whiteSpace=wrap;overflow=hidden;rounded=0;fillColor=#f5f5f5;fontColor=#333333;strokeColor=#666666;spacing=9;fontSize=11;" vertex="1" parent="1">
+        <mxCell id="desc" value="&lt;h2 style=&quot;margin-top: 0px;&quot;&gt;WhatsApp AI Agent - Architecture Overview&lt;/h2&gt;&lt;p&gt;Three independent CDK stacks sharing configuration via AWS Systems Manager Parameter Store:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;&lt;b&gt;Stack 00&lt;/b&gt;: AgentCore Runtime + Memory with Strands multimodal agent, Claude Sonnet, and TwelveLabs Pegasus 1.5 video analysis on Amazon Bedrock.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Stack 01&lt;/b&gt;: WhatsApp via AWS End User Messaging Social - SNS triggers receiver Lambda, DynamoDB Stream tumbling window buffers messages, processor invokes AgentCore.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Stack 02&lt;/b&gt;: WhatsApp + Instagram via Meta Cloud API - API Gateway webhook, dual-channel receiver, DynamoDB buffering, unified user identity, processor invokes AgentCore.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Both Stack 01 and 02 use a &lt;b&gt;tumbling window&lt;/b&gt; (3s) to aggregate rapid-fire messages into a single agent invocation, reducing token usage and costs.&lt;/p&gt;" style="text;html=1;whiteSpace=wrap;overflow=hidden;rounded=0;fillColor=#f5f5f5;fontColor=#333333;strokeColor=#666666;spacing=9;fontSize=11;" vertex="1" parent="1">
           <mxGeometry x="120" y="-180" width="1300" height="200" as="geometry" />
         </mxCell>
 
@@ -32,13 +32,6 @@
               <mxPoint x="70" y="545" />
             </Array>
           </mxGeometry>
-        </mxCell>
-
-        <!-- ============================================================ -->
-        <!-- TWELVELABS API (outside region, right side)                   -->
-        <!-- ============================================================ -->
-        <mxCell id="twelvelabs" value="TwelveLabs API&lt;div&gt;(External)&lt;/div&gt;" style="shape=image;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;fontStyle=0;aspect=fixed;imageAspect=0;image=https://vectorseek.com/wp-content/uploads/2025/12/TwelveLabs-Logo-PNG-SVG-Vecto-01.png;" vertex="1" parent="1">
-          <mxGeometry x="1520" y="500" width="60" height="60" as="geometry" />
         </mxCell>
 
         <!-- ============================================================ -->
@@ -181,6 +174,11 @@
         <!-- AgentCore Memory (below Runtime) -->
         <mxCell id="memory" value="AgentCore&lt;div&gt;Memory&lt;/div&gt;" style="sketch=0;points=[[0,0,0],[0.25,0,0],[0.5,0,0],[0.75,0,0],[1,0,0],[0,1,0],[0.25,1,0],[0.5,1,0],[0.75,1,0],[1,1,0],[0,0.25,0],[0,0.5,0],[0,0.75,0],[1,0.25,0],[1,0.5,0],[1,0.75,0]];outlineConnect=0;fontColor=#232F3E;fillColor=#01A88D;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.bedrock;" vertex="1" parent="region">
           <mxGeometry x="1100" y="580" width="60" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- TwelveLabs Pegasus 1.5 on Amazon Bedrock (right of Memory) -->
+        <mxCell id="pegasus" value="Amazon Bedrock&lt;div&gt;TwelveLabs Pegasus 1.5&lt;/div&gt;" style="sketch=0;points=[[0,0,0],[0.25,0,0],[0.5,0,0],[0.75,0,0],[1,0,0],[0,1,0],[0.25,1,0],[0.5,1,0],[0.75,1,0],[1,1,0],[0,0.25,0],[0,0.5,0],[0,0.75,0],[1,0.25,0],[1,0.5,0],[1,0.75,0]];outlineConnect=0;fontColor=#232F3E;fillColor=#01A88D;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.bedrock;" vertex="1" parent="region">
+          <mxGeometry x="1210" y="580" width="60" height="60" as="geometry" />
         </mxCell>
 
         <!-- Amazon Bedrock (top-right) -->
@@ -353,12 +351,11 @@
           </mxGeometry>
         </mxCell>
 
-        <!-- Runtime -> TwelveLabs (teal, exits region) -->
-        <mxCell id="e_runtime_tl" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#01A88D;strokeWidth=2;flowAnimation=1;exitX=1;exitY=0.75;exitDx=0;exitDy=0;" edge="1" parent="1" source="runtime" target="twelvelabs">
+        <!-- Runtime -> Pegasus 1.5 (teal, right then down) -->
+        <mxCell id="e_runtime_tl" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#01A88D;strokeWidth=2;flowAnimation=1;exitX=1;exitY=0.75;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="region" source="runtime" target="pegasus">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="1480" y="495" />
-              <mxPoint x="1480" y="530" />
+              <mxPoint x="1240" y="445" />
             </Array>
           </mxGeometry>
         </mxCell>

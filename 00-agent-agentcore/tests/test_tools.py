@@ -7,114 +7,101 @@ import video_analysis_tool as video
 
 
 # --- video analysis --------------------------------------------------------------
-def test_video_location_validation(monkeypatch):
-    monkeypatch.setattr(video, "S3_BUCKET", "agent-bucket")
-    assert video.validate_video_location("s3://agent-bucket/videos/a.mp4") is None
-    assert video.validate_video_location("s3://other-bucket/a.mp4") == "That video location is not allowed."
-    assert video.validate_video_location("https://example.com/a.mp4") is None
-    assert video.validate_video_location("http://example.com/a.mp4") is not None
-    assert video.validate_video_location("file:///etc/passwd") is not None
-    assert video.validate_video_location(None) is not None
+@pytest.fixture
+def configured(monkeypatch):
+    monkeypatch.setattr(video, "S3_BUCKET_OWNER", "account-id")
 
 
-def test_video_id_validation():
-    assert video.validate_video_id("65f1a2b3c4d5e6f7a8b9c0d1")
-    for bad in (None, "", "a b", "../x", "x" * 100, 5):
-        assert not video.validate_video_id(bad)
+def stub_bedrock(monkeypatch, response=None, error=None):
+    """Real bedrock-runtime client with a Stubber: request shapes are checked against botocore."""
+    import io
+
+    import boto3
+    from botocore.stub import ANY, Stubber
+
+    client = boto3.client("bedrock-runtime", region_name="us-east-1", aws_access_key_id="x", aws_secret_access_key="x")
+    stubber = Stubber(client)
+    expected = {"modelId": video.VIDEO_MODEL_ID, "body": ANY}
+    if error:
+        stubber.add_client_error("invoke_model", service_error_code=error, service_message="bad s3://agent-bucket/x")
+    else:
+        body = io.BytesIO(json.dumps(response).encode())
+        stubber.add_response("invoke_model", {"body": body, "contentType": "application/json"}, expected)
+    sent = []
+    original = client.invoke_model
+
+    def invoke_model(**kwargs):
+        sent.append(json.loads(kwargs["body"]))
+        return original(**kwargs)
+
+    client.invoke_model = invoke_model
+    stubber.activate()
+    monkeypatch.setattr(video, "_bedrock", lambda: client)
+    return sent
 
 
-def test_invalid_action_and_unconfigured(monkeypatch):
-    out = video.video_analysis(action="delete")
-    assert out["status"] == "error" and "Invalid action" in out["content"][0]["text"]
-    monkeypatch.setattr(video, "TL_SECRET_ARN", "")
-    assert video.video_analysis(action="list_videos")["status"] == "error"
+def test_default_model_is_pegasus_1_5():
+    assert video.VIDEO_MODEL_ID == "global.twelvelabs.pegasus-1-5-v1:0"
 
 
-def test_query_requires_valid_id_and_prompt():
-    assert video._handle_query("bad id", "q", 0.2)["status"] == "error"
-    assert video._handle_query("65f1a2b3c4d5", "", 0.2)["status"] == "error"
+def test_video_id_round_trips_and_hides_bucket_name():
+    uri = "s3://channel-media-bucket/ig-videos/m1.mp4"
+    video_id = video.video_id_for(uri)
+    assert "channel-media-bucket" not in video_id and "/" not in video_id
+    assert video.resolve_s3_uri(video_id) == uri
+    assert video.resolve_s3_uri(uri) == uri
 
 
-def test_errors_are_generic_and_secret_free(monkeypatch):
-    def boom(*a, **k):
-        raise RuntimeError("secret-api-key-123 s3://private-bucket/x")
-
-    monkeypatch.setattr(video, "_handle_list_videos", boom)
-    out = video.video_analysis(action="list_videos")
-    text = out["content"][0]["text"]
-    assert "secret" not in text and "private-bucket" not in text
+def test_invalid_video_paths_are_rejected():
+    for bad in ("https://example.com/a.mp4", "s3://Bad_Bucket/a.mp4", "s3://bucket/a b.mp4", "video/a.mp4",
+                "65f1a2b3c4d5", video.video_id_for("s3://x/a")[:-1] + "!", "", None, 5):
+        assert video.resolve_s3_uri(bad) is None
 
 
-def test_query_parses_ndjson_stream(monkeypatch):
-    class Resp:
-        status_code = 200
-        text = "\n".join(
-            json.dumps(e)
-            for e in [
-                {"event_type": "stream_start"},
-                {"event_type": "text_generation", "text": "Hello "},
-                {"event_type": "text_generation", "text": "world"},
-            ]
-        )
-
-    seen = {}
-
-    def fake_post(url, **kwargs):
-        seen.update(kwargs)
-        return Resp()
-
-    monkeypatch.setattr(video, "_get_api_key", lambda: "k")
-    monkeypatch.setattr(video.requests, "post", fake_post)
-    out = video._handle_query("65f1a2b3c4d5", "what happens?", 0.2)
-    assert out["content"][0]["json"]["response"] == "Hello world"
-    assert seen["timeout"] == video.REQUEST_TIMEOUT  # every call has a timeout
+def test_unconfigured_and_invalid_path(monkeypatch, configured):
+    out = video.video_analysis(video_path="https://example.com/a.mp4")
+    assert out["status"] == "error" and "S3 URI" in out["content"][0]["text"]
+    monkeypatch.setattr(video, "S3_BUCKET_OWNER", "")
+    out = video.video_analysis(video_path="s3://agent-bucket/video/a.mp4")
+    assert out["content"][0]["text"] == "Video analysis is not configured."
 
 
-def test_failed_query_does_not_echo_provider_body(monkeypatch):
-    class Resp:
-        status_code = 401
-        text = "invalid key sk-abc"
-
-    monkeypatch.setattr(video, "_get_api_key", lambda: "k")
-    monkeypatch.setattr(video.requests, "post", lambda *a, **k: Resp())
-    out = video._handle_query("65f1a2b3c4d5", "q", 0.2)
-    assert "sk-abc" not in json.dumps(out)
-
-
-def test_api_key_cached_with_ttl_and_placeholder_rejected(monkeypatch):
-    calls = []
-
-    class SM:
-        def __init__(self, value):
-            self.value = value
-
-        def get_secret_value(self, SecretId):
-            calls.append(SecretId)
-            return {"SecretString": json.dumps({"TL_API_KEY": self.value})}
-
-    monkeypatch.setattr(video, "_cached_api_key", None)
-    monkeypatch.setattr(video.boto3, "client", lambda *a, **k: SM("CHANGE_ME"))
-    with pytest.raises(ValueError):
-        video._get_api_key()
-
-    monkeypatch.setattr(video.boto3, "client", lambda *a, **k: SM("real-key"))
-    assert video._get_api_key() == "real-key"
-    assert video._get_api_key() == "real-key"
-    assert len(calls) == 2  # one failed fetch + one cached success
-    monkeypatch.setattr(video, "_cached_api_key", None)
+def test_invoke_model_request_and_response(monkeypatch, configured):
+    sent = stub_bedrock(monkeypatch, {"message": "A dog runs.", "stopReason": "stop"})
+    out = video.video_analysis(video_path="s3://agent-bucket/video/a.mp4", prompt="What happens?", temperature=7)
+    assert out["content"][0]["json"] == {
+        "video_id": video.video_id_for("s3://agent-bucket/video/a.mp4"),
+        "response": "A dog runs.",
+        "truncated": False,
+    }
+    assert sent == [{
+        "inputPrompt": "What happens?",
+        "mediaSource": {"s3Location": {"uri": "s3://agent-bucket/video/a.mp4", "bucketOwner": "account-id"}},
+        "temperature": 1.0,
+        "maxOutputTokens": video.MAX_OUTPUT_TOKENS,
+    }]
+    assert 512 <= video.MAX_OUTPUT_TOKENS <= 98304
 
 
-def test_wait_for_indexing_times_out(monkeypatch):
-    class Task:
-        status = "indexing"
+def test_follow_up_by_video_id_uses_default_prompt_and_flags_truncation(monkeypatch, configured):
+    sent = stub_bedrock(monkeypatch, {"message": "Long...", "stopReason": "length"})
+    out = video.video_analysis(video_path=video.video_id_for("s3://channel-bucket/video/a.mp4"))
+    assert sent[0]["inputPrompt"] == video.DEFAULT_PROMPT
+    assert sent[0]["mediaSource"]["s3Location"]["uri"] == "s3://channel-bucket/video/a.mp4"
+    assert out["content"][0]["json"]["truncated"] is True
 
-    class Tasks:
-        def retrieve(self, task_id):
-            return Task()
 
-    client = type("C", (), {"tasks": Tasks()})()
-    monkeypatch.setattr(video, "INDEXING_TIMEOUT", 0)
-    assert video._wait_for_indexing(client, "t").status == "indexing"
+def test_bedrock_errors_are_generic(monkeypatch, configured):
+    stub_bedrock(monkeypatch, error="ValidationException")
+    out = video.video_analysis(video_path="s3://agent-bucket/video/a.mp4", prompt="q")
+    assert out == {"status": "error", "content": [{"text": video.GENERIC_ERROR}]}
+
+
+def test_bedrock_client_has_timeouts():
+    video._bedrock.cache_clear()
+    config = video._bedrock().meta.config
+    assert config.read_timeout == 240 and config.connect_timeout == 10
+    video._bedrock.cache_clear()
 
 
 # --- link account ----------------------------------------------------------------

@@ -13,14 +13,15 @@ class AgentCoreRole(Construct):
 
     Statements follow the documented direct-deploy execution role
     (https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-permissions.html)
-    narrowed to this application: the memory ARN, the configured model and
-    inference profile, the runtime log groups and the SSM parameters under
+    narrowed to this application: the memory ARN, the configured agent and video
+    models with their inference profiles, the runtime log groups and the SSM parameters under
     ``/agentcore/``. Only X-Ray write APIs keep ``Resource: "*"`` because they
     do not support resource-level permissions.
 
     Args:
         memory_arn: ARN of the AgentCore Memory the agent reads and writes.
         model_id: Bedrock model or inference profile ID the agent invokes.
+        video_model_id: Bedrock model or inference profile ID the video tool invokes.
         guardrail_arn: Optional Bedrock Guardrail ARN the agent applies.
     """
 
@@ -30,6 +31,7 @@ class AgentCoreRole(Construct):
         construct_id: str,
         memory_arn: str,
         model_id: str,
+        video_model_id: str,
         guardrail_arn: Optional[str] = None,
         **kwargs,
     ) -> None:
@@ -106,6 +108,13 @@ class AgentCoreRole(Construct):
                 sid="BedrockModelInvocation",
                 actions=["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"],
                 resources=model_resource_arns(model_id, region, account, partition),
+            )
+        )
+        self.role.add_to_policy(
+            iam.PolicyStatement(
+                sid="BedrockVideoModelInvocation",
+                actions=["bedrock:InvokeModel"],
+                resources=model_resource_arns(video_model_id, region, account, partition),
             )
         )
         if guardrail_arn:

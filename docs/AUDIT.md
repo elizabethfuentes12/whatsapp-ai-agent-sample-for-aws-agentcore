@@ -105,7 +105,7 @@ Severity: **Critical** (breaks or exposes today), **High**, **Medium**, **Low**.
 | C-08 | Runtime lifecycle | `idle_runtime_session_timeout=900`, `max_lifetime=28800`. Reasonable. | [Code deploy concepts](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-get-started-code-deploy.html) | Info | Keep; expose via CDK context. Note: direct code is limited to 250 MB package and allows 25 new sessions/s. | info |
 | C-09 | Gateway / Identity / Policy / Evaluations | Not used. Video tool calls TwelveLabs directly with a Secrets Manager key; account linking is a local tool backed by DynamoDB. | [Runtime service contract (protocols)](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-service-contract.html) | Low | Out of scope for the sample's behavior; document as "next steps" (Gateway for tools, Evaluations for online scoring) rather than adding resources that raise cost. | info |
 | C-10 | Deployment package | Built by shelling out from the CDK constructor if the zip is missing (stale zip is reused silently). | [Direct code deployment (Python)](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-get-started-code-deploy.html) | Medium | Always rebuild when sources or `requirements.txt` change (hash-based), exclude tests, set POSIX permissions, fail synth with a clear error. | done (FEAT-002) |
-| C-11 | TwelveLabs secret | Secret created with literal `CHANGE_ME` via `SecretValue.unsafe_plain_text`. | repo code | Medium | Create the secret without a value in template (generated placeholder) and document `aws secretsmanager put-secret-value`; keep the agent reading it at runtime. | done (FEAT-002) |
+| C-11 | TwelveLabs secret | Secret created with literal `CHANGE_ME` via `SecretValue.unsafe_plain_text`. | repo code | Medium | Create the secret without a value in template (generated placeholder) and document `aws secretsmanager put-secret-value`; keep the agent reading it at runtime. | done (FEAT-002); secret removed in WA-PR2 (section 13) |
 
 ### 4.4 Webhooks, API Gateway, Lambdas (stacks 01 and 02)
 
@@ -232,7 +232,7 @@ The sandbox has no AWS account, Meta app, WhatsApp number or TwelveLabs key, so 
 | `X-Hub-Signature-256` with real Meta traffic | not validated | Tested with signatures computed in the tests. Instagram and WhatsApp payload shapes follow Meta's documentation. |
 | End User Messaging Social `metaApiVersion` values | not validated | The documentation page listing supported versions was truncated during the audit. `v25.0` is the default; override with `-c meta_api_version=`. |
 | `aws:SourceArn` condition on the SNS topic policy | deferred | Opt in through `topic_source_arn_pattern` because it could not be confirmed that the service always sends that key. |
-| TwelveLabs indexing and analysis | not validated | Needs an API key; the tool is tested with mocks. |
+| Pegasus 1.5 video analysis on Bedrock (`InvokeModel` with `s3Location`) | not validated | Needs Bedrock access to Pegasus 1.5 in a supported Region. The request is checked against the botocore service model with a `Stubber`; the body follows the Bedrock parameter page (section 13). |
 | Amazon Transcribe, S3 presigned URLs, DynamoDB stream tumbling window timing | not validated | Behavior is covered by unit tests with fakes; real latency and window delivery were not observed. |
 | Throttle defaults, reserved concurrency, cost and savings from buffering | not validated | Sizing needs real traffic. The reference project's 4:1 ratio is cited, not reproduced. |
 | CloudWatch Transaction Search and `UNIFIED_TRACES_DESTINATION_ENABLED` behavior | not validated | Account-level setting; documented in the READMEs. |
@@ -255,3 +255,19 @@ The sandbox has no AWS account, Meta app, WhatsApp number or TwelveLabs key, so 
 | 6 | `complete()` after the reply unguarded | Fixed in both stacks. A failure is logged as `idempotency_complete_failed` and not raised, so the stream does not retry a batch that was already answered. The claim then stays `processing` and expires after 11 minutes; the stream record is not replayed, so a duplicate reply needs a separate redelivery of the same message after expiry. | stack 01 and 02 `test_processor.py` |
 
 Not changed: the two minor notes in the review (media download before `save_once`, role policy attached to a role owned by stack 00) stay as designed; the first is bounded by the size cap, the second is required for the cross-stack SSM design. Residual risk after this round: a user can still register another person's phone number or Instagram username as an identifier on their own record (needs out-of-band verification, section 11).
+
+## 13. WA-PR2: video analysis on TwelveLabs Pegasus 1.5 in Amazon Bedrock (2026-12-15)
+
+The video tool used the TwelveLabs API with `pegasus1.2`, a model the pinned `twelvelabs==1.3.8` SDK no longer lists, behind a Secrets Manager key and an index that the agent polled for up to 540 seconds inside a chat turn. It now makes one Bedrock `InvokeModel` call to TwelveLabs Pegasus 1.5 with the S3 location of the video.
+
+| Item | Before | Now |
+|---|---|---|
+| Model | `pegasus1.2` on `api.twelvelabs.io/v1.3` | `global.twelvelabs.pegasus-1-5-v1:0` (Active, launched 2026-10-08), `-c video_model_id=` or `VIDEO_MODEL_ID` to change it (`us.` profile for US-only routing) |
+| Credentials | TwelveLabs API key in Secrets Manager (`TL_SECRET_ARN`) | IAM only: `BedrockVideoModelInvocation` allows `bedrock:InvokeModel` on the Pegasus profile and foundation model; the media bucket grant already covers `s3:GetObject` |
+| Flow | upload, index (poll up to 540 s), gist, analyze, list | one call per question; the video ID is a reversible base64url encoding of the S3 location (any bucket the runtime role can read, so stacks 01 and 02 media buckets work), so follow-ups re-analyze the same file |
+| Dependencies | `twelvelabs==1.3.8`, `requests==2.34.2` | none beyond `boto3` |
+| Stack | `TwelveLabsApiKey` secret, `TwelveLabsSecretArn` output, `TL_SECRET_ARN`/`TL_MODEL_NAME` env | removed; `VIDEO_MODEL_ID` and `S3_BUCKET_OWNER` env added (the secret had `DeletionPolicy: Delete`, so the next deploy deletes it) |
+
+Sources (fetched 2026-12-15): [Pegasus 1.5 model card](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-twelvelabs-pegasus-v1-5.html), [Pegasus 1.5 request and response](https://docs.aws.amazon.com/bedrock/latest/userguide/model-parameters-pegasus-1-5.html), [What's New, 2026-10-09](https://aws.amazon.com/about-aws/whats-new/2026/10/twelve-labs-pegasus-1-5-aws/), [launch blog](https://aws.amazon.com/blogs/machine-learning/pegasus-1-5-from-twelvelabs-is-now-available-in-amazon-bedrock/), [global cross-Region inference IAM](https://docs.aws.amazon.com/bedrock/latest/userguide/global-cross-region-inference.html).
+
+Facts used: cross-Region inference only (no in-Region on-demand); the S3 bucket must be in the request Region, also with `global.` and `us.` profiles; `bucketOwner` is required with `s3Location`; up to 2 hours and under 2 GB from S3; `maxOutputTokens` 512 to 98304; the response carries `message` and `stopReason` (`length` when cut). The launch blog named only us-west-2 at launch; the model card now lists many source Regions, so the READMEs point to the model card instead of copying the list.
