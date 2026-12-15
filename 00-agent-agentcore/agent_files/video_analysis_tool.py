@@ -33,7 +33,9 @@ MAX_OUTPUT_TOKENS = 2048
 MAX_PROMPT_CHARS = 2000
 DEFAULT_PROMPT = "Describe this video in detail: scenes, people, objects, on-screen text and speech."
 
-# Any bucket is accepted: the runtime role can only read the media buckets of stacks 00, 01 and 02.
+# The runtime role's S3 grants limit which buckets Pegasus can read. Those grants include the CDK asset bucket
+# (agent code zip), so the tool blocks it.
+_CDK_ASSET_BUCKET = re.compile(r"^s3://cdk-[a-z0-9]+-assets-")
 _S3_URI_PATTERN = re.compile(r"^s3://[a-z0-9][a-z0-9.\-]{1,61}[a-z0-9]/[^\s]{1,900}$")
 _VIDEO_ID_PATTERN = re.compile(r"^[A-Za-z0-9_\-]{8,1400}$")
 
@@ -97,6 +99,9 @@ def video_analysis(video_path: str, prompt: str = None, temperature: float = 0.2
     s3_uri = resolve_s3_uri(video_path)
     if s3_uri is None:
         return _error("video_path must be the S3 URI of a shared video or its video ID.")
+    if _CDK_ASSET_BUCKET.match(s3_uri):
+        logger.warning("video_analysis_blocked_bucket")
+        return _error(GENERIC_ERROR)
     prompt = (prompt if isinstance(prompt, str) and prompt.strip() else DEFAULT_PROMPT)[:MAX_PROMPT_CHARS]
     try:
         temperature = min(1.0, max(0.0, float(temperature)))

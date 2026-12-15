@@ -264,7 +264,7 @@ The video tool used the TwelveLabs API with `pegasus1.2`, a model the pinned `tw
 |---|---|---|
 | Model | `pegasus1.2` on `api.twelvelabs.io/v1.3` | `global.twelvelabs.pegasus-1-5-v1:0` (Active, launched 2026-10-08), `-c video_model_id=` or `VIDEO_MODEL_ID` to change it (`us.` profile for US-only routing) |
 | Credentials | TwelveLabs API key in Secrets Manager (`TL_SECRET_ARN`) | IAM only: `BedrockVideoModelInvocation` allows `bedrock:InvokeModel` on the Pegasus profile and foundation model; the media bucket grant already covers `s3:GetObject` |
-| Flow | upload, index (poll up to 540 s), gist, analyze, list | one call per question; the video ID is a reversible base64url encoding of the S3 location (any bucket the runtime role can read, so stacks 01 and 02 media buckets work), so follow-ups re-analyze the same file |
+| Flow | upload, index (poll up to 540 s), gist, analyze, list | one call per question; the video ID is a reversible base64url encoding of the S3 location (any bucket the runtime role can read except the CDK asset bucket, so stacks 01 and 02 media buckets work), so follow-ups re-analyze the same file |
 | Dependencies | `twelvelabs==1.3.8`, `requests==2.34.2` | none beyond `boto3` |
 | Stack | `TwelveLabsApiKey` secret, `TwelveLabsSecretArn` output, `TL_SECRET_ARN`/`TL_MODEL_NAME` env | removed; `VIDEO_MODEL_ID` and `S3_BUCKET_OWNER` env added (the secret had `DeletionPolicy: Delete`, so the next deploy deletes it) |
 

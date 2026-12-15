@@ -41,7 +41,7 @@ python scripts/check_repo.py                   # placeholders, TRK links, em das
 
 Stack 00 and stack 02 builds need `uv` and network on the first synth (the zip and the arm64 layer are built then). Deploy order: 00, then 01 or 02. Details and context options (`-c key=value`) are in each stack README.
 
-Test counts (2026-12-15): stack 00: 83, stack 01: 44, stack 02: 76.
+Test counts (2026-12-15): stack 00: 84, stack 01: 44, stack 02: 76.
 
 ## Key design decisions
 

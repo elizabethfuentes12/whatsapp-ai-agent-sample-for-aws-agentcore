@@ -13,7 +13,7 @@ This sample works with Amazon Bedrock AgentCore.
 | Video model | `global.twelvelabs.pegasus-1-5-v1:0` (override with `-c video_model_id=...`) |
 | Agent framework | `strands-agents[otel]==1.69.0`, `bedrock-agentcore[strands-agents]==1.30.0` |
 | Memory | Facts, preferences, summaries and episodes, events expire after 30 days by default |
-| Tests | 83 offline tests, `cdk synth` without AWS credentials |
+| Tests | 84 offline tests, `cdk synth` without AWS credentials |
 
 ## How does it work?
 
@@ -121,7 +121,7 @@ The `video_analysis` tool sends one [`InvokeModel`](https://docs.aws.amazon.com/
 | Model | `twelvelabs.pegasus-1-5-v1:0`, called through the `global.` (default) or `us.` inference profile. Lifecycle status Active. |
 | Regions | Cross-Region inference only. The bucket must be in the Region you call from, which is the stack Region. Check the [model card](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-twelvelabs-pegasus-v1-5.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) for the source Regions. |
 | Limits | Up to 2 hours and under 2 GB per video from S3. The tool asks for up to 2048 output tokens and flags `truncated` when the answer was cut. |
-| Video ID | An opaque, reversible base64url encoding of the S3 location (it keeps the bucket name out of chat replies; it is not a secret). The tool accepts any bucket the runtime role can read: this stack's bucket and the media buckets that stacks 01 and 02 grant it. The agent writes it in its `[VIDEO: id=... \| desc="..."]` tag, and a follow-up question calls the tool again with that ID. Media expires with the bucket lifecycle rule (30 days by default). |
+| Video ID | An opaque, reversible base64url encoding of the S3 location (it keeps the bucket name out of chat replies; it is not a secret). The runtime role's S3 grants limit which buckets the tool can read: this stack's bucket, the media buckets that stacks 01 and 02 grant it, and the CDK asset bucket that holds the agent code. The tool rejects CDK asset buckets (`cdk-*-assets-*`) with a generic error. The agent writes it in its `[VIDEO: id=... \| desc="..."]` tag, and a follow-up question calls the tool again with that ID. Media expires with the bucket lifecycle rule (30 days by default). |
 
 Upgrading from the TwelveLabs API version: the next deploy deletes the TwelveLabs secret and the `TwelveLabsSecretArn` output, and IDs from the old TwelveLabs index no longer resolve.
 

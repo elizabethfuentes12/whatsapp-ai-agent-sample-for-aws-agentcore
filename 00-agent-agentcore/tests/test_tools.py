@@ -66,6 +66,13 @@ def test_unconfigured_and_invalid_path(monkeypatch, configured):
     assert out["content"][0]["text"] == "Video analysis is not configured."
 
 
+def test_cdk_asset_bucket_is_blocked(monkeypatch, configured):
+    monkeypatch.setattr(video, "_bedrock", lambda: pytest.fail("Bedrock must not be called"))
+    for path in ("s3://cdk-hnb659fds-assets-account-id-us-east-1/code.zip",
+                 video.video_id_for("s3://cdk-hnb659fds-assets-account-id-us-east-1/code.zip")):
+        assert video.video_analysis(video_path=path) == {"status": "error", "content": [{"text": video.GENERIC_ERROR}]}
+
+
 def test_invoke_model_request_and_response(monkeypatch, configured):
     sent = stub_bedrock(monkeypatch, {"message": "A dog runs.", "stopReason": "stop"})
     out = video.video_analysis(video_path="s3://agent-bucket/video/a.mp4", prompt="What happens?", temperature=7)
