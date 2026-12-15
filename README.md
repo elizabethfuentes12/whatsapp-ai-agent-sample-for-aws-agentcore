@@ -44,7 +44,7 @@ The sample was audited against the current Strands Agents, AgentCore, Lambda, AP
 | Webhook security | `X-Hub-Signature-256` verified with the Meta app secret (`WHATS_APP_SECRET`, `IG_APP_SECRET`), no CORS, throttling, request validation. |
 | Reliability | Conditional-put deduplication (Meta retries for up to 36 hours), per-message claims, stream retry limits, bisect and SQS failure destination. |
 | IAM | Scoped to the runtime, the model and the resource name patterns. No wildcard resources except the two actions that do not support resource scoping. |
-| Tests | 76 + 41 + 72 offline tests, and `cdk synth` for all three stacks without AWS credentials. |
+| Tests | 82 + 44 + 76 offline tests, and `cdk synth` for all three stacks without AWS credentials. |
 
 ## Why is this multichannel by design?
 
@@ -103,12 +103,12 @@ For automated checks, each stack has an offline test suite and the repository ha
 
 ```bash
 cd 00-agent-agentcore   # or 01-... or 02-...
-uv venv .venv --python 3.11 && source .venv/bin/activate
+uv venv .venv --python 3.13 && source .venv/bin/activate
 uv pip install -r requirements-dev.txt   # stack 00 also installs the runtime packages, see its README
 python -m pytest -q
 
-export AWS_ACCESS_KEY_ID=x AWS_SECRET_ACCESS_KEY=x CDK_DEFAULT_ACCOUNT=123456789012 CDK_DEFAULT_REGION=us-east-1
-npx --yes aws-cdk@latest synth --quiet   # no AWS account needed
+export AWS_ACCESS_KEY_ID=x AWS_SECRET_ACCESS_KEY=x CDK_DEFAULT_REGION=us-east-1
+npx --yes aws-cdk@2.1150.0 synth --quiet   # no AWS account needed
 
 cd .. && python scripts/check_repo.py    # placeholders, TRK links, em dashes, retired model ID, README sections, notebook outputs
 ```
@@ -117,18 +117,18 @@ cd .. && python scripts/check_repo.py    # placeholders, TRK links, em dashes, r
 
 Deploy in order. The channel stacks read the SSM parameters that stack 00 writes.
 
-1. **Stack 00** (required): `cd 00-agent-agentcore`, install, `npx aws-cdk@latest deploy`. Then store the TwelveLabs key:
+1. **Stack 00** (required): `cd 00-agent-agentcore`, install, `npx aws-cdk@2.1150.0 deploy`. Then store the TwelveLabs key:
    ```bash
    aws secretsmanager put-secret-value --secret-id <TwelveLabsSecretArn output> \
      --secret-string '{"TL_API_KEY":"<your key>"}'
    ```
-2. **Stack 01 or stack 02**: follow the README of the stack for the WhatsApp or Meta setup, then `npx aws-cdk@latest deploy`.
+2. **Stack 01 or stack 02**: follow the README of the stack for the WhatsApp or Meta setup, then `npx aws-cdk@2.1150.0 deploy`.
 3. **Optional**: enable [CloudWatch Transaction Search](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/observability-configure.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) once per account to see AgentCore traces.
 
 ### What are the prerequisites?
 
 - [AWS CLI](https://aws.amazon.com/cli/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) with credentials, and a [CDK bootstrapped](https://docs.aws.amazon.com/cdk/v2/guide/bootstrapping.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) account and Region.
-- Node.js (for `npx aws-cdk@latest`), Python 3.11 or later and [uv](https://docs.astral.sh/uv/). Stacks 00 and 02 call `uv` during `cdk synth` to build the arm64 packages, so the first synth needs network access.
+- Node.js (for `npx aws-cdk@2.1150.0`), Python 3.12 or later and [uv](https://docs.astral.sh/uv/). Stacks 00 and 02 call `uv` during `cdk synth` to build the arm64 packages, so the first synth needs network access.
 - Amazon Bedrock model access for `global.anthropic.claude-sonnet-4-6` (or your `model_id`).
 - Stack 01: [AWS End User Messaging Social](https://aws.amazon.com/end-user-messaging/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) with a WhatsApp Business number. Stack 02: a [Meta Developer](https://developers.facebook.com/) app with WhatsApp, and for Instagram a Professional account linked to Meta Accounts Center.
 - Optional: a [TwelveLabs](https://www.twelvelabs.io/) API key for video.

@@ -21,7 +21,7 @@ The sample is stale in ways that make it fail or degrade today, not only cosmeti
 
 ## 2. Baseline (before any change)
 
-Environment: Python 3.11.15, node 22, `uv`, AWS CDK CLI 2.1148.0 via `npx aws-cdk@latest` (global `npm i -g` fails in the sandbox with ENOENT on the nvm prefix, `npx` works). Fake credentials (`AWS_ACCESS_KEY_ID=x`), `CDK_DEFAULT_ACCOUNT=123456789012`, `CDK_DEFAULT_REGION=us-east-1`. `aws-cdk-lib` resolved to 2.275.0.
+Environment: Python 3.11.15, node 22, `uv`, AWS CDK CLI 2.1148.0 via `npx aws-cdk@latest` (global `npm i -g` fails in the sandbox with ENOENT on the nvm prefix, `npx` works). Fake credentials (`AWS_ACCESS_KEY_ID=x`), a placeholder `CDK_DEFAULT_ACCOUNT` (dropped on 2026-12-15: synth does not need it), `CDK_DEFAULT_REGION=us-east-1`. `aws-cdk-lib` resolved to 2.275.0.
 
 | Stack | `compileall` | `cdk synth` | Notes |
 |---|---|---|---|
@@ -48,6 +48,8 @@ Checked with `pip index versions` on 2026-11-06.
 | `constructs` | 10.8.1 | `constructs>=10.4.2,<11.0.0` | 00, 01, 02 |
 | `pytest` | 9.2.0 | `pytest==9.2.0` in `requirements-dev.txt` | per stack |
 | `bedrock-agentcore-starter-toolkit` | 0.3.14 | remove from runtime requirements (it is a CLI, not a runtime dependency; AgentCore CLI is now `npm install -g @aws/agentcore`) | 00 |
+
+Update 2026-12-15: pins bumped to `bedrock-agentcore[strands-agents]==1.30.0`, `strands-agents[otel]==1.69.0`, `aws-opentelemetry-distro==0.24.0`, `aws-cdk-lib==2.279.0`, `constructs==10.8.1`, `boto3==1.45.1` (stack 02 layer and dev), `pytest==9.2.0` in every stack, CDK CLI `aws-cdk@2.1150.0`. All unit tests pass and the three stacks synthesize on Python 3.13.
 
 Other decisions:
 
@@ -93,7 +95,7 @@ Severity: **Critical** (breaks or exposes today), **High**, **Medium**, **Low**.
 
 | ID | Area | Current state | Reference | Sev | Action | Status |
 |---|---|---|---|---|---|---|
-| C-01 | CDK constructs | L1 `CfnRuntime`/`CfnMemory` from `aws-cdk-lib` 2.275.0. Introspection of the installed package shows `CfnRuntime` supports `authorizer_configuration` (custom JWT), `request_header_configuration`, `protocol_configuration`, `session storage/filesystem`, `platform_version`, and `CfnMemory` supports Semantic, UserPreference, Summary, Episodic, Custom/self-managed strategies, plus stream delivery. Also available: `CfnGateway`, `CfnWorkloadIdentity`, `CfnPolicyEngine`, `CfnOnlineEvaluationConfig`, `CfnEvaluator`. No L2 in `aws-cdk-lib` (alpha package is not on PyPI). | `python -c "import aws_cdk.aws_bedrockagentcore"` against 2.275.0 | Info | Keep L1; use the new properties instead of waiting for L2. | info |
+| C-01 | CDK constructs | L1 `CfnRuntime`/`CfnMemory` from `aws-cdk-lib` 2.275.0. Introspection of the installed package shows `CfnRuntime` supports `authorizer_configuration` (custom JWT), `request_header_configuration`, `protocol_configuration`, `session storage/filesystem`, `platform_version`, and `CfnMemory` supports Semantic, UserPreference, Summary, Episodic, Custom/self-managed strategies, plus stream delivery. Also available: `CfnGateway`, `CfnWorkloadIdentity`, `CfnPolicyEngine`, `CfnOnlineEvaluationConfig`, `CfnEvaluator`. Correction (2026-12-15): `aws-cdk-lib` does ship stable L2 constructs (`Runtime`, `AgentRuntimeArtifact.from_code_asset`, `Memory`, `RuntimeEndpoint`), checked in the installed 2.275.0 and 2.279.0. Moving to them changes logical IDs and replaces the runtime and the memory (memory data is lost), so the sample stays on L1. | `python -c "import aws_cdk.aws_bedrockagentcore"` against 2.275.0 | Info | Keep L1 (moving to L2 replaces runtime and memory). | info |
 | C-02 | Memory strategies | Only Semantic (`UserFacts`) and UserPreference. No Summary or Episodic. | [Memory strategies](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/memory-strategies.html), [Built-in strategies](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/built-in-strategies.html) | Medium | Add `SummaryMemoryStrategy` and `EpisodicMemoryStrategy` with explicit namespaces (S-03). Keep the prompt-side "state the fact explicitly" guidance for multimodal text. | done (FEAT-002) |
 | C-03 | Short-term memory expiry | `MEMORY_EXPIRY_DAYS = 3` for events. A user returning after the weekend loses recent turns (long-term records are separate). | [Memory organization](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/memory-organization.html) | Medium | Raise default to 30 days, configurable via context (`memory_expiry_days`). Comment tradeoff (cost vs recall). | done (FEAT-002) |
 | C-04 | Runtime network and auth | `network_mode="PUBLIC"`, IAM SigV4 only, no `authorizer_configuration`. Invoked server-to-server from Lambda with SigV4, which is the recommended default for this topology. | [Runtime security best practices](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-security-best-practices.html), [Inbound/outbound auth](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-oauth.html) | Medium | Keep SigV4 (no public client), document why; scope invoke permission to the runtime ARN; optional context flag for VPC mode documented only. Do not add JWT authorizer (no end-user IdP in this design). | done: runtime side (FEAT-002); Lambda invoke permission scoped to the runtime ARN and `/runtime-endpoint/*` (FEAT-003) |

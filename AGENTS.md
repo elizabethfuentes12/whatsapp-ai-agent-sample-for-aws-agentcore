@@ -28,12 +28,12 @@ Everything below works offline with fake credentials; nothing needs a real AWS a
 
 ```bash
 # Per stack (from its folder). venvs are git-ignored.
-uv venv .venv --python 3.11 && source .venv/bin/activate
+uv venv .venv --python 3.13 && source .venv/bin/activate
 uv pip install -r requirements-dev.txt        # stack 00 also needs the runtime packages, see its AGENTS.md
 python -m pytest -q
 
-export AWS_ACCESS_KEY_ID=x AWS_SECRET_ACCESS_KEY=x CDK_DEFAULT_ACCOUNT=123456789012 CDK_DEFAULT_REGION=us-east-1
-npx --yes aws-cdk@latest synth --quiet
+export AWS_ACCESS_KEY_ID=x AWS_SECRET_ACCESS_KEY=x CDK_DEFAULT_REGION=us-east-1
+npx --yes aws-cdk@2.1150.0 synth --quiet
 
 # Repository root
 python scripts/check_repo.py                   # placeholders, TRK links, em dashes, retired model id, README sections, notebook outputs
@@ -41,7 +41,7 @@ python scripts/check_repo.py                   # placeholders, TRK links, em das
 
 Stack 00 and stack 02 builds need `uv` and network on the first synth (the zip and the arm64 layer are built then). Deploy order: 00, then 01 or 02. Details and context options (`-c key=value`) are in each stack README.
 
-Test counts at the end of the modernization: stack 00: 76, stack 01: 41, stack 02: 72.
+Test counts (2026-12-15): stack 00: 82, stack 01: 44, stack 02: 76.
 
 ## Key design decisions
 
@@ -105,7 +105,7 @@ The runtime emits OpenTelemetry through `aws-opentelemetry-distro`; logs go to C
 
 ## Dependencies, accounts and environment
 
-Pins live in each stack (`requirements.txt`, `requirements-dev.txt`, `agent_files/requirements.txt`, `layers/requirements.txt`); the version table is in `docs/AUDIT.md` section 3 (`aws-cdk-lib==2.275.0`, `strands-agents[otel]==1.64.0`, `bedrock-agentcore[strands-agents]==1.25.3`). Python 3.11+ on the dev machine; runtime and Lambdas use 3.13 on arm64. Node for `npx aws-cdk@latest`. `uv` is required by the builds.
+Pins live in each stack (`requirements.txt`, `requirements-dev.txt`, `agent_files/requirements.txt`, `layers/requirements.txt`); the version table is in `docs/AUDIT.md` section 3 (`aws-cdk-lib==2.279.0`, `strands-agents[otel]==1.69.0`, `bedrock-agentcore[strands-agents]==1.30.0`). Python 3.12+ on the dev machine; runtime and Lambdas use 3.13 on arm64. Node for `npx aws-cdk@2.1150.0`. `uv` is required by the builds.
 
 Needed in the account: Bedrock model access, CDK bootstrap, Amazon Bedrock AgentCore, and for the channels either End User Messaging Social (stack 01) or a Meta app (stack 02). TwelveLabs API key optional.
 

@@ -13,7 +13,7 @@ from whatsapp_end_user_messaging.whatsapp_stack import WhatsAppEndUserMessagingS
 def template():
     app = cdk.App()
     stack = WhatsAppEndUserMessagingStack(
-        app, "Test", env=cdk.Environment(account="123456789012", region="us-east-1")
+        app, "Test", env=cdk.Environment(region="us-east-1")
     )
     return Template.from_stack(stack)
 

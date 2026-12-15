@@ -216,7 +216,7 @@ def test_plugin_replaces_error_results():
 def test_plugin_scrubs_text_but_keeps_json():
     payload = {"video_id": "abc", "s3_uri": "s3://bucket/key"}
     event = make_event(
-        {"status": "success", "content": [{"text": "see arn:aws:iam::123456789012:role/x"}, {"json": payload}]}
+        {"status": "success", "content": [{"text": "see arn:aws:iam::account-id:role/x"}, {"json": payload}]}
     )
     ToolSafetyPlugin().after_tool_call(event)
     assert "arn:" not in event.result["content"][0]["text"]

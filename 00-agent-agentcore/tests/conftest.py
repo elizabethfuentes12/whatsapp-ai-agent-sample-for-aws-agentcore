@@ -5,7 +5,7 @@ import pytest
 # Environment the agent modules read at import time. Set before any import.
 os.environ.setdefault("AWS_REGION", "us-east-1")
 os.environ.setdefault("AWS_DEFAULT_REGION", "us-east-1")
-os.environ.setdefault("TL_SECRET_ARN", "arn:aws:secretsmanager:us-east-1:123456789012:secret:test")
+os.environ.setdefault("TL_SECRET_ARN", "arn:aws:secretsmanager:us-east-1:account-id:secret:test")
 os.environ.setdefault("S3_BUCKET", "agent-bucket")
 os.environ.pop("BEDROCK_AGENTCORE_MEMORY_ID", None)
 

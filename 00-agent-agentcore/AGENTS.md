@@ -26,10 +26,10 @@ CDK app (Python) that deploys the AI brain of the WhatsApp/Instagram sample: an 
 Install (use a venv in this folder, it is git-ignored):
 
 ```bash
-uv venv .venv --python 3.11 && source .venv/bin/activate
+uv venv .venv --python 3.13 && source .venv/bin/activate
 uv pip install -r requirements-dev.txt \
-  "bedrock-agentcore[strands-agents]==1.25.3" "strands-agents[otel]==1.64.0" \
-  twelvelabs==1.3.8 aws-opentelemetry-distro==0.22.0 requests==2.34.2
+  "bedrock-agentcore[strands-agents]==1.30.0" "strands-agents[otel]==1.69.0" \
+  twelvelabs==1.3.8 aws-opentelemetry-distro==0.24.0 requests==2.34.2
 ```
 
 Test and verify (no AWS credentials needed):
@@ -37,11 +37,11 @@ Test and verify (no AWS credentials needed):
 ```bash
 python -m pytest -q
 python -m compileall agent_files agentcore agent_agentcore tests
-export AWS_ACCESS_KEY_ID=x AWS_SECRET_ACCESS_KEY=x CDK_DEFAULT_ACCOUNT=123456789012 CDK_DEFAULT_REGION=us-east-1
-npx --yes aws-cdk@latest synth --quiet     # runs create_deployment_package.sh (needs uv and network)
+export AWS_ACCESS_KEY_ID=x AWS_SECRET_ACCESS_KEY=x CDK_DEFAULT_REGION=us-east-1
+npx --yes aws-cdk@2.1150.0 synth --quiet     # runs create_deployment_package.sh (needs uv and network)
 ```
 
-Deploy: `npx aws-cdk@latest deploy` (needs `uv` on PATH; the zip is built for `aarch64-manylinux2014`, Python 3.13). Then store the TwelveLabs key:
+Deploy: `npx aws-cdk@2.1150.0 deploy` (needs `uv` on PATH; the zip is built for `aarch64-manylinux2014`, Python 3.13). Then store the TwelveLabs key:
 
 ```bash
 aws secretsmanager put-secret-value --secret-id <TwelveLabsSecretArn output> \
