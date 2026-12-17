@@ -224,7 +224,7 @@ def memory_retrieval_namespaces(actor_id: str, session_id: str) -> Dict[str, Dic
 _REDACTIONS = [
     (re.compile(r"s3://[^\s\"']+"), "[redacted-location]"),
     (re.compile(r"arn:aws[a-z\-]*:[^\s\"']+"), "[redacted-arn]"),
-    (re.compile(r"https?://[^\s\"']*(amazonaws\.com|twelvelabs\.io)[^\s\"']*"), "[redacted-url]"),
+    (re.compile(r"https?://[^\s\"']*amazonaws\.com[^\s\"']*"), "[redacted-url]"),
     (re.compile(r"\b\d{12}\b"), "[redacted-id]"),
     (re.compile(r"(?i)(x-api-key|api[_-]?key|secret|token)\s*[:=]\s*\S+"), r"\1=[redacted]"),
 ]

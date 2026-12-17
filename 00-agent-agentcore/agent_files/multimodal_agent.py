@@ -46,7 +46,7 @@ from agent_helpers import (
 )
 from agent_hooks import ToolSafetyPlugin
 from link_account_tool import VERIFIED_USER_KEY, link_account  # Cross-channel identity linking
-from video_analysis_tool import video_analysis  # TwelveLabs API direct
+from video_analysis_tool import video_analysis  # TwelveLabs Pegasus 1.5 on Amazon Bedrock
 
 # Default model: Claude Sonnet 4.6 (Sonnet 4 reached end of life on 2026-10-14).
 # Keep in sync with DEFAULT_MODEL_ID in agentcore/config.py.
@@ -140,12 +140,13 @@ Your memory extracts facts from your responses. If you do not include key detail
   2. A fact line: "Fact: User shared video ID {video_id}, which shows {detailed description in 2-3 sentences}."
 
 ## Video workflow
-- **New video**: video_analysis action="upload", video_path={s3_uri}. Then query it. Respond with description + tag + fact line + "ID: *{video_id}*."
+- **New video**: video_analysis video_path={s3_uri}, prompt={the user's request, or a detailed description}. Respond with description + tag + fact line, using the video_id the tool returns.
 - **Follow-up**: find video ID in memory. One video → use it. Multiple → match by description or list with IDs.
-- **Query**: video_analysis action="query", video_path={video_id}, prompt={question}. Re-include tag + fact line.
+- **Query**: video_analysis video_path={video_id}, prompt={question}. Re-include tag + fact line.
+- If the tool fails for an old video, it may have expired: ask the user to send it again.
 
 ## Formats (share only if asked)
-Image: JPEG/PNG/GIF/WebP, 5MB. Doc: PDF/CSV/DOC(X)/XLS(X)/HTML/TXT/MD, 1.5MB. Audio: any WhatsApp format. Video: MP4/MOV/MKV/WebM, 2GB/1h, min 4s.
+Image: JPEG/PNG/GIF/WebP, 5MB. Doc: PDF/CSV/DOC(X)/XLS(X)/HTML/TXT/MD, 1.5MB. Audio: any WhatsApp format. Video: MP4/MOV/MKV/WebM, under 2 GB and 2 h.
 """
 
 FALLBACK_LIMIT_REPLY = (
@@ -259,7 +260,7 @@ def build_multimodal_prompt(prompt: str, media: dict) -> List[dict]:
                 "text": (
                     f"New video: {s3_uri}\n"
                     f"{prompt or 'Analyze this video.'}\n"
-                    "Upload with video_analysis action='upload'. Include [VIDEO:] tag in response."
+                    "Analyze it with video_analysis using this S3 URI. Include [VIDEO:] tag in response."
                 ),
             },
         ]

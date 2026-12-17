@@ -29,7 +29,7 @@ This sample works with Amazon Bedrock AgentCore.
 - [AWS Cloud Development Kit (CDK)](https://docs.aws.amazon.com/cdk/v2/guide/getting_started.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) v2 or later
 - [Have or create a Meta Business Account](https://docs.aws.amazon.com/social-messaging/latest/userguide/getting-started-whatsapp.html#getting-started-embedded?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
 - Stack `00-agent-agentcore` deployed (provides SSM parameters)
-- [TwelveLabs](https://www.twelvelabs.io/) API key for video analysis (free account at [twelvelabs.io](https://www.twelvelabs.io/))
+- For video analysis, Amazon Bedrock access to TwelveLabs Pegasus 1.5 (no API key; stack 00 grants the IAM permission)
 
 ## How does the application work?
 
@@ -80,7 +80,7 @@ Messages flow from WhatsApp through AWS End User Messaging Social to SNS, then t
      - **Text**: Sent directly to Amazon Bedrock AgentCore Runtime.
      - **Audio**: Transcribed using [Amazon Transcribe](https://aws.amazon.com/transcribe/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el), then the transcript is sent as text to the agent.
      - **Image**: Downloaded from S3, base64-encoded, sent as inline content block to the agent (Claude vision).
-     - **Video**: S3 URI sent to the agent which uses the `video_analysis` tool ([TwelveLabs Pegasus](https://docs.twelvelabs.io/docs/concepts/models) via [TwelveLabs API](https://www.twelvelabs.io/)).
+     - **Video**: S3 URI sent to the agent which uses the `video_analysis` tool ([TwelveLabs Pegasus 1.5 on Amazon Bedrock](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-twelvelabs-pegasus-v1-5.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el), which reads the video from S3).
      - **Document**: Downloaded from S3, base64-encoded, sent as inline document block to the agent.
 6. Amazon Bedrock AgentCore Runtime processes the aggregated message with [Amazon Bedrock AgentCore Memory](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/memory.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) context.
 7. Response is sent back to the user via WhatsApp.

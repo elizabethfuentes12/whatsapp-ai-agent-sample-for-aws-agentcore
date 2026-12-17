@@ -30,7 +30,7 @@ This sample works with Amazon Bedrock AgentCore.
 - [Meta Developer account](https://developers.facebook.com/) with WhatsApp Business API access
 - For Instagram: An [Instagram Professional account](https://help.instagram.com/502981923235522) (Business or Creator) linked to [Meta Accounts Center](https://accountscenter.meta.com/): see [How do I configure Instagram?](#how-do-i-configure-instagram) below
 - Stack `00-agent-agentcore` deployed (provides SSM parameters)
-- [TwelveLabs](https://www.twelvelabs.io/) API key for video analysis (free account at [twelvelabs.io](https://www.twelvelabs.io/))
+- For video analysis, Amazon Bedrock access to TwelveLabs Pegasus 1.5 (no API key; stack 00 grants the IAM permission)
 
 ## How does this application work?
 
@@ -77,7 +77,7 @@ The project uses [AWS Cloud Development Kit (AWS CDK)](https://aws.amazon.com/cd
 5. `message_processor` aggregates all buffered messages per sender:
    - **Text**: Messages joined with newlines into a single prompt.
    - **Image/Document**: Downloaded from S3, base64-encoded, sent as inline content block to the agent.
-   - **Video**: S3 URI sent to the agent which uses the `video_analysis` tool ([TwelveLabs Pegasus](https://docs.twelvelabs.io/docs/concepts/models) via [TwelveLabs API](https://www.twelvelabs.io/)).
+   - **Video**: S3 URI sent to the agent which uses the `video_analysis` tool ([TwelveLabs Pegasus 1.5 on Amazon Bedrock](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-twelvelabs-pegasus-v1-5.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el), which reads the video from S3).
    - **Audio**: Transcribed synchronously using [Amazon Transcribe](https://aws.amazon.com/transcribe/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el), then sent as text to the agent.
 6. [Amazon Bedrock AgentCore Runtime](https://aws.amazon.com/bedrock/agentcore/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) processes the aggregated message with memory context.
 7. Response is dispatched back to the user via the correct channel:
@@ -439,7 +439,7 @@ Deploy the stack and only configure the WhatsApp secret. Instagram messages will
 By design. The stack generates random placeholder app secrets, so unsigned or wrongly signed requests are rejected until you store the real Meta app secret.
 
 **What was not validated?**
-This README was checked against the code, the unit tests and `cdk synth`. Real Meta webhooks, Instagram and WhatsApp delivery, Transcribe, TwelveLabs and the AgentCore runtime were not exercised in a live account. See [docs/AUDIT.md](../docs/AUDIT.md).
+This README was checked against the code, the unit tests and `cdk synth`. Real Meta webhooks, Instagram and WhatsApp delivery, Transcribe, Bedrock video analysis and the AgentCore runtime were not exercised in a live account. See [docs/AUDIT.md](../docs/AUDIT.md).
 
 ## Where can I learn more?
 

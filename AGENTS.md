@@ -12,7 +12,7 @@ Works with Amazon Bedrock AgentCore. Demo code: not a production reference.
 
 | Path | Purpose |
 |---|---|
-| `00-agent-agentcore/` | AgentCore Runtime (direct code deploy, Python 3.13, arm64), Memory, media bucket, TwelveLabs secret. Writes SSM `/agentcore/*`. See its `AGENTS.md`. |
+| `00-agent-agentcore/` | AgentCore Runtime (direct code deploy, Python 3.13, arm64), Memory, media bucket, video analysis with TwelveLabs Pegasus 1.5 on Amazon Bedrock. Writes SSM `/agentcore/*`. See its `AGENTS.md`. |
 | `01-whatsapp-end-user-messaging/` | WhatsApp through AWS End User Messaging Social: SNS, receiver Lambda, DynamoDB Stream tumbling window, processor Lambda, AgentCore. |
 | `02-multichannel-api-gateway/` | WhatsApp and Instagram DM through one API Gateway webhook (HMAC verified), same buffering pipeline, unified users table. |
 | `notebook/` | `test_agentcore_deployed.ipynb` (invokes the deployed runtime), `test_multimodal_agent.ipynb` (runs the real agent code locally without memory). Outputs are never committed. |
@@ -41,7 +41,7 @@ python scripts/check_repo.py                   # placeholders, TRK links, em das
 
 Stack 00 and stack 02 builds need `uv` and network on the first synth (the zip and the arm64 layer are built then). Deploy order: 00, then 01 or 02. Details and context options (`-c key=value`) are in each stack README.
 
-Test counts (2026-12-15): stack 00: 82, stack 01: 44, stack 02: 76.
+Test counts (2026-12-15): stack 00: 84, stack 01: 44, stack 02: 76.
 
 ## Key design decisions
 
@@ -51,7 +51,7 @@ Stacks 01 and 02 use a DynamoDB Stream with a tumbling window (20 seconds in sta
 
 ### Model
 
-Default `global.anthropic.claude-sonnet-4-6`, defined once in `00-agent-agentcore/agentcore/config.py` and mirrored in `multimodal_agent.py` (a test keeps both equal). Override with `-c model_id=...` or `MODEL_ID`. Sonnet 5.5 is opt-in. IAM follows the configured model. Claude Sonnet 4 (`us.anthropic.claude-sonnet-4-20250514-v1:0`) reached end of life on 2026-10-14; `scripts/check_repo.py` fails if that ID returns. `TL_MODEL_NAME` (default `pegasus1.2`) selects the TwelveLabs model.
+Default `global.anthropic.claude-sonnet-4-6`, defined once in `00-agent-agentcore/agentcore/config.py` and mirrored in `multimodal_agent.py` (a test keeps both equal). Override with `-c model_id=...` or `MODEL_ID`. Sonnet 5.5 is opt-in. IAM follows the configured model. Claude Sonnet 4 (`us.anthropic.claude-sonnet-4-20250514-v1:0`) reached end of life on 2026-10-14; `scripts/check_repo.py` fails if that ID returns. Video model: `DEFAULT_VIDEO_MODEL_ID` in the same file (`global.twelvelabs.pegasus-1-5-v1:0`), override with `-c video_model_id=...` or `VIDEO_MODEL_ID`; it gets its own IAM statement (`BedrockVideoModelInvocation`). Pegasus 1.5 is cross-Region inference only and needs the S3 bucket in the request Region.
 
 ### AgentCore Memory IDs
 
@@ -80,7 +80,7 @@ The processor starts every prompt with `[Channel: whatsapp|instagram]`, and in s
 
 ### Multimedia
 
-AgentCore Memory only stores text, so media becomes text first. Image: Claude vision (inline block). Audio: Amazon Transcribe in the Lambda, transcript sent as text. Video: TwelveLabs API called directly from the `video_analysis` tool (key in Secrets Manager, `TL_SECRET_ARN`); the agent writes `[VIDEO: id=... | desc="..."]` tags for follow-ups. Document: inline block with a sanitized file name.
+AgentCore Memory only stores text, so media becomes text first. Image: Claude vision (inline block). Audio: Amazon Transcribe in the Lambda, transcript sent as text. Video: the `video_analysis` tool calls TwelveLabs Pegasus 1.5 on Amazon Bedrock (`VIDEO_MODEL_ID`, default `global.twelvelabs.pegasus-1-5-v1:0`) with one `InvokeModel` on the S3 object (no API key, no index); the agent writes `[VIDEO: id=... | desc="..."]` tags (the ID encodes the S3 location) for follow-ups. Document: inline block with a sanitized file name.
 
 Critical rules: the text block must be the first content block (the memory session manager reads `content[0]["text"]`); media is validated before it reaches the agent (invalid content in memory cannot be removed per record, the memory resource has to be recreated); decoded media is limited to about 1.5 MB.
 
@@ -107,9 +107,9 @@ The runtime emits OpenTelemetry through `aws-opentelemetry-distro`; logs go to C
 
 Pins live in each stack (`requirements.txt`, `requirements-dev.txt`, `agent_files/requirements.txt`, `layers/requirements.txt`); the version table is in `docs/AUDIT.md` section 3 (`aws-cdk-lib==2.279.0`, `strands-agents[otel]==1.69.0`, `bedrock-agentcore[strands-agents]==1.30.0`). Python 3.12+ on the dev machine; runtime and Lambdas use 3.13 on arm64. Node for `npx aws-cdk@2.1150.0`. `uv` is required by the builds.
 
-Needed in the account: Bedrock model access, CDK bootstrap, Amazon Bedrock AgentCore, and for the channels either End User Messaging Social (stack 01) or a Meta app (stack 02). TwelveLabs API key optional.
+Needed in the account: Bedrock model access (agent model and Pegasus 1.5 for video), CDK bootstrap, Amazon Bedrock AgentCore, and for the channels either End User Messaging Social (stack 01) or a Meta app (stack 02).
 
-Secrets (values never in the repo): stack 00 TwelveLabs `TL_API_KEY`; stack 02 WhatsApp secret `WHATS_APP_SECRET`, `WHATS_VERIFICATION_TOKEN`, `WHATS_TOKEN`, `DISPLAY_PHONE_NUMBER` and Instagram secret `IG_APP_SECRET`, `IG_TOKEN`, `IG_ACCOUNT_ID`, `IG_VERIFICATION_TOKEN`. Values starting with `CHANGE_ME` count as unconfigured.
+Secrets (values never in the repo): stack 00 has none; stack 02 WhatsApp secret `WHATS_APP_SECRET`, `WHATS_VERIFICATION_TOKEN`, `WHATS_TOKEN`, `DISPLAY_PHONE_NUMBER` and Instagram secret `IG_APP_SECRET`, `IG_TOKEN`, `IG_ACCOUNT_ID`, `IG_VERIFICATION_TOKEN`. Values starting with `CHANGE_ME` count as unconfigured.
 
 Environment variables of the runtime and the Lambdas are listed in the stack `AGENTS.md` files.
 
@@ -129,4 +129,4 @@ Branch `feat/modernize-agentcore-strands` (see `docs/AUDIT.md` for the full list
 * Stacks 01 and 02: Python 3.13 arm64 Lambdas, Graph API `v25.0`, HMAC webhook verification, API Gateway hardening, durable dedupe and claims, tokens out of DynamoDB, scoped IAM, stream failure handling, deploy-time SSM resolution, offline tests.
 * Docs and repo: root `AGENTS.md` (this file) replaces the old `CLAUDE.md`, refreshed READMEs, notebooks updated and stripped of outputs, duplicate GIFs removed, `scripts/check_repo.py`.
 * Review round 1 fixes: identity binding for `link_account`, tag sanitizing, stack 01 no longer sends `runtimeUserId`, `complete()` failures after a reply are logged not raised, upgrade note about `...V2` resources.
-* Not validated against real services (no AWS account, Meta app or TwelveLabs key in the sandbox): see `docs/AUDIT.md`, section "Deferred / not validated offline".
+* Not validated against real services (no AWS account or Meta app in the sandbox): see `docs/AUDIT.md`, section "Deferred / not validated offline".

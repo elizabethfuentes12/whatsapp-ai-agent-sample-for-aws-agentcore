@@ -11,6 +11,11 @@ from typing import List, Optional
 # Opt in to another model with `MODEL_ID` (env) or `-c model_id=...` (CDK context).
 DEFAULT_MODEL_ID = "global.anthropic.claude-sonnet-4-6"
 
+# Video model: TwelveLabs Pegasus 1.5 on Amazon Bedrock (cross-Region inference only).
+# Use "us.twelvelabs.pegasus-1-5-v1:0" to keep requests in US Regions.
+# Override with `VIDEO_MODEL_ID` (env) or `-c video_model_id=...` (CDK context).
+DEFAULT_VIDEO_MODEL_ID = "global.twelvelabs.pegasus-1-5-v1:0"
+
 # Geographic prefixes used by Bedrock cross-Region inference profiles.
 _INFERENCE_PROFILE_PREFIXES = ("global", "us", "eu", "apac", "jp", "au", "ca", "us-gov")
 

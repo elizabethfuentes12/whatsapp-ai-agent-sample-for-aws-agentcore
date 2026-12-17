@@ -15,10 +15,10 @@ This sample works with Amazon Bedrock AgentCore.
 
 ## What are the prerequisites?
 
-- Python 3.11 or later and a Jupyter environment (JupyterLab or VS Code).
+- Python 3.12 or later and a Jupyter environment (JupyterLab or VS Code).
 - For the deployed notebook: [Stack 00](../00-agent-agentcore/README.md) deployed, credentials that can read the `/agentcore/*` SSM parameters, call `bedrock-agentcore:InvokeAgentRuntime` and `bedrock-agentcore:RetrieveMemoryRecords`, and `boto3` 1.43 or later. The `bedrock-agentcore` client is part of the public SDK, so the old custom botocore model is no longer needed.
-- For the local notebook: the first cell installs the pinned runtime packages (`bedrock-agentcore[strands-agents]`, `strands-agents[otel]`, `twelvelabs`). Model access in [Amazon Bedrock](https://docs.aws.amazon.com/bedrock/latest/userguide/model-access.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) for `global.anthropic.claude-sonnet-4-6` (set `MODEL_ID` to change it).
-- Optional for video: the TwelveLabs key stored in the stack's secret.
+- For the local notebook: the first cell installs the pinned runtime packages (`bedrock-agentcore[strands-agents]`, `strands-agents[otel]`). Model access in [Amazon Bedrock](https://docs.aws.amazon.com/bedrock/latest/userguide/model-access.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) for `global.anthropic.claude-sonnet-4-6` (set `MODEL_ID` to change it).
+- Optional for video: Bedrock access to TwelveLabs Pegasus 1.5 (`global.twelvelabs.pegasus-1-5-v1:0`) and a short MP4. No API key is needed.
 
 ## What test files are included?
 
@@ -49,7 +49,7 @@ This sample works with Amazon Bedrock AgentCore.
 
 ## What was validated?
 
-The offline cells of the local notebook (payload validation and content block order) were executed with the pinned packages. The cells that call AWS (Bedrock, AgentCore, S3, TwelveLabs) were reviewed against the current API shapes (`invoke_agent_runtime`, `retrieve_memory_records` in boto3 1.43) but **not** run, because the authoring environment has no AWS account.
+The offline cells of the local notebook (payload validation and content block order) were executed with the pinned packages. The cells that call AWS (Bedrock, including Pegasus 1.5 video analysis, AgentCore, S3) were reviewed against the current API shapes (`invoke_agent_runtime`, `retrieve_memory_records` in boto3 1.43) but **not** run, because the authoring environment has no AWS account.
 
 ## Frequently asked questions
 

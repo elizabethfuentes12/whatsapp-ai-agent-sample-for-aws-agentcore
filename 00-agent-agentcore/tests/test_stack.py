@@ -49,6 +49,9 @@ def test_runtime_environment_has_current_model_and_no_strategy_ids(template):
     assert "FACTS_STRATEGY_ID" not in env and "PREFERENCES_STRATEGY_ID" not in env
     assert "BEDROCK_GUARDRAIL_ID" not in env
     assert "BEDROCK_AGENTCORE_MEMORY_ID" in env
+    assert env["VIDEO_MODEL_ID"] == config.DEFAULT_VIDEO_MODEL_ID
+    assert env["S3_BUCKET_OWNER"] == {"Ref": "AWS::AccountId"}
+    assert not any(name.startswith("TL_") for name in env)
 
 
 def test_memory_strategies_have_namespaces_and_30_day_expiry(template):
@@ -137,15 +140,30 @@ def test_guardrail_context_adds_scoped_permission_and_env(stub_zip):
     assert env["BEDROCK_GUARDRAIL_ID"] == "abc123" and env["BEDROCK_GUARDRAIL_VERSION"] == "3"
 
 
+def test_video_model_invoke_is_scoped_to_pegasus(template):
+    statement = next(s for s in policy_statements(template) if s.get("Sid") == "BedrockVideoModelInvocation")
+    resources = str(statement["Resource"])
+    assert statement["Action"] == "bedrock:InvokeModel"
+    assert "foundation-model/twelvelabs.pegasus-1-5-v1:0" in resources
+    assert "inference-profile/global.twelvelabs.pegasus-1-5-v1:0" in resources
+
+
+def test_video_model_override(stub_zip):
+    template = synth(stub_zip, video_model_id="us.twelvelabs.pegasus-1-5-v1:0")
+    statement = next(s for s in policy_statements(template) if s.get("Sid") == "BedrockVideoModelInvocation")
+    assert "inference-profile/us.twelvelabs.pegasus-1-5-v1:0" in str(statement["Resource"])
+
+
 def test_model_override_changes_iam_scope(stub_zip):
     template = synth(stub_zip, model_id="eu.anthropic.claude-sonnet-5-5")
     statement = next(s for s in policy_statements(template) if s.get("Sid") == "BedrockModelInvocation")
     assert any("anthropic.claude-sonnet-5-5" in str(r) for r in statement["Resource"])
 
 
-def test_secret_has_no_literal_placeholder(template):
+def test_no_third_party_video_secret(template):
     assert "CHANGE_ME" not in str(template.to_json())
-    template.resource_count_is("AWS::SecretsManager::Secret", 1)
+    template.resource_count_is("AWS::SecretsManager::Secret", 0)
+    assert "secretsmanager:" not in str(policy_statements(template))
 
 
 def test_ssm_parameters_and_outputs_are_stable_contract(template):
@@ -165,7 +183,6 @@ def test_ssm_parameters_and_outputs_are_stable_contract(template):
         "EndpointArn",
         "MemoryId",
         "S3BucketName",
-        "TwelveLabsSecretArn",
     } <= outputs
 
 
